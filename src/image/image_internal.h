@@ -84,7 +84,13 @@ typedef struct {
 typedef struct {
     jxl_size_header size;
     uint32_t orientation;
+    int metadata_all_default;
     uint32_t bit_depth_bits;
+    int bit_depth_float;
+    uint32_t bit_depth_exponent;
+    int have_intrinsic_size;
+    uint32_t intrinsic_width;
+    uint32_t intrinsic_height;
     uint32_t num_extra_channels;
     uint8_t ec_dim_shift[256];
     uint32_t ec_dim_shift_count;

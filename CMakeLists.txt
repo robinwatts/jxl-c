@@ -728,6 +728,10 @@ if(JXL_C_BUILD_TESTS)
     target_link_libraries(test_decoder_stub PRIVATE jxl_c jxl_c_test_includes)
     add_test(NAME c_unit_decoder_stub COMMAND test_decoder_stub)
 
+    add_executable(test_decoder_info tests/unit/test_decoder_info.c)
+    target_link_libraries(test_decoder_info PRIVATE jxl_c jxl_c_test_includes)
+    add_test(NAME c_unit_decoder_info COMMAND test_decoder_info)
+
     add_executable(test_deps tests/unit/test_deps.c)
     target_link_libraries(test_deps PRIVATE jxl_c jxl_c_test_includes)
     add_test(NAME c_unit_deps COMMAND test_deps)

@@ -714,6 +714,61 @@ const jxl_image_header *jxl_decoder_header(const jxl_decoder *dec) {
     return &dec->header;
 }
 
+static void decoder_info_color_space(const jxl_color_encoding_parsed *in, jxl_color_encoding *out) {
+    memset(out, 0, sizeof(*out));
+    switch (in->color_space) {
+    case JXL_COLOR_SPACE_RGB_I:
+        out->color_space = JXL_COLOR_SPACE_RGB;
+        break;
+    case JXL_COLOR_SPACE_GRAY_I:
+        out->color_space = JXL_COLOR_SPACE_GRAY;
+        break;
+    case JXL_COLOR_SPACE_XYB_I:
+        out->color_space = JXL_COLOR_SPACE_XYB;
+        break;
+    default:
+        out->color_space = JXL_COLOR_SPACE_UNKNOWN;
+        break;
+    }
+}
+
+jxl_status_t jxl_decoder_get_info(const jxl_decoder *dec, jxl_decoder_info *out) {
+    const jxl_parsed_image_header *parsed;
+    if (dec == NULL || out == NULL) {
+        return JXL_ERROR_INVALID_INPUT;
+    }
+    if (!dec->initialized) {
+        return JXL_NEED_MORE_DATA;
+    }
+    parsed = &dec->parsed_header;
+    memset(out, 0, sizeof(*out));
+    out->width = dec->header.width;
+    out->height = dec->header.height;
+    out->owidth = parsed->size.width;
+    out->oheight = parsed->size.height;
+    out->orientation = parsed->orientation == 0 ? 1u : parsed->orientation;
+    out->have_alpha = parsed->alpha_associated >= 0;
+    out->alpha_premultiplied = parsed->alpha_associated == 1;
+    out->sample_type = parsed->bit_depth_float ? JXL_SAMPLE_FLOAT : JXL_SAMPLE_UINT;
+    out->bits_per_sample = parsed->bit_depth_bits;
+    out->exponent_bits = parsed->bit_depth_float ? parsed->bit_depth_exponent : 0;
+    out->have_intrinsic_size = parsed->have_intrinsic_size;
+    out->intrinsic_width = parsed->have_intrinsic_size ? parsed->intrinsic_width : 0;
+    out->intrinsic_height = parsed->have_intrinsic_size ? parsed->intrinsic_height : 0;
+    out->xyb_encoded = parsed->xyb_encoded;
+    out->have_icc = parsed->color.have_icc_profile;
+    if (out->have_icc) {
+        decoder_info_color_space(&parsed->color, &out->color);
+        out->icc = parsed->embedded_icc;
+        out->icc_len = parsed->embedded_icc_len;
+    } else if (parsed->metadata_all_default) {
+        jxl_color_encoding_default_srgb(&out->color);
+    } else if (jxl_color_encoding_parsed_to_public(&parsed->color, &out->color) != JXL_OK) {
+        return JXL_ERROR_INVALID_INPUT;
+    }
+    return JXL_OK;
+}
+
 jxl_status_t jxl_decoder_request_icc(jxl_decoder *dec, const uint8_t *icc, size_t len) {
     if (dec == NULL || icc == NULL || len == 0) {
         return JXL_ERROR_INVALID_INPUT;

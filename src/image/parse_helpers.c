@@ -220,13 +220,20 @@ jxl_bs_status_t jxl_color_encoding_parse(jxl_bs *bs, jxl_color_encoding_parsed *
     return JXL_BS_OK;
 }
 
-jxl_bs_status_t jxl_bit_depth_parse(jxl_bs *bs, uint32_t *bits_per_sample_out) {
+jxl_bs_status_t jxl_bit_depth_parse(jxl_bs *bs, uint32_t *bits_per_sample_out, int *is_float_out,
+                                    uint32_t *exponent_bits_out) {
     int is_float = 0;
     jxl_bs_status_t st = jxl_bs_read_bool(bs, &is_float);
     uint32_t bits_per_sample;
     const jxl_u32_spec specs[4] = {JXL_U32_C(8), JXL_U32_C(10), JXL_U32_C(12), JXL_U32_BITS(1, 6)};
     if (st != JXL_BS_OK) {
         return st;
+    }
+    if (is_float_out != NULL) {
+        *is_float_out = is_float;
+    }
+    if (exponent_bits_out != NULL) {
+        *exponent_bits_out = 0;
     }
     if (is_float) {
         uint32_t bits_per_sample;
@@ -253,6 +260,9 @@ jxl_bs_status_t jxl_bit_depth_parse(jxl_bs *bs, uint32_t *bits_per_sample_out) {
             return JXL_BS_VALIDATION_FAILED;
         }
         *bits_per_sample_out = bits_per_sample;
+        if (exponent_bits_out != NULL) {
+            *exponent_bits_out = exp_bits;
+        }
         return JXL_BS_OK;
     }
 
@@ -301,7 +311,7 @@ jxl_bs_status_t jxl_extra_channel_parse(jxl_bs *bs, int *is_alpha_out, int *alph
         return st;
     }
     bits = 0;
-    st = jxl_bit_depth_parse(bs, &bits);
+    st = jxl_bit_depth_parse(bs, &bits, NULL, NULL);
     if (st != JXL_BS_OK) {
         return st;
     }

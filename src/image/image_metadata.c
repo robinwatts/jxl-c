@@ -28,6 +28,7 @@ jxl_bs_status_t jxl_image_metadata_parse(jxl_bs *bs, jxl_parsed_image_header *ou
     if (st != JXL_BS_OK) {
         return st;
     }
+    out->metadata_all_default = all_default;
 
     if (!all_default) {
         st = jxl_bs_read_bool(bs, &extra_fields);
@@ -48,12 +49,15 @@ jxl_bs_status_t jxl_image_metadata_parse(jxl_bs *bs, jxl_parsed_image_header *ou
         if (st != JXL_BS_OK) {
             return st;
         }
+        out->have_intrinsic_size = have_intr_size;
         if (have_intr_size) {
-            jxl_size_header ignored;
-            st = jxl_size_header_parse(bs, &ignored);
+            jxl_size_header intrinsic;
+            st = jxl_size_header_parse(bs, &intrinsic);
             if (st != JXL_BS_OK) {
                 return st;
             }
+            out->intrinsic_width = intrinsic.width;
+            out->intrinsic_height = intrinsic.height;
         }
 
         st = jxl_bs_read_bool(bs, &have_preview);
@@ -86,7 +90,8 @@ jxl_bs_status_t jxl_image_metadata_parse(jxl_bs *bs, jxl_parsed_image_header *ou
         int modular_16;
         const jxl_u32_spec num_specs[4] = {JXL_U32_C(0), JXL_U32_C(1), JXL_U32_BITS(2, 4),
                                            JXL_U32_BITS(1, 12)};
-        st = jxl_bit_depth_parse(bs, &out->bit_depth_bits);
+        st = jxl_bit_depth_parse(bs, &out->bit_depth_bits, &out->bit_depth_float,
+                                 &out->bit_depth_exponent);
         if (st != JXL_BS_OK) {
             return st;
         }

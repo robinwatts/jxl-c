@@ -29,6 +29,50 @@ jxl_status_t jxl_decoder_try_init(jxl_decoder *dec);
 
 const jxl_image_header *jxl_decoder_header(const jxl_decoder *dec);
 
+typedef enum {
+    JXL_SAMPLE_UINT = 0,
+    JXL_SAMPLE_FLOAT = 1,
+} jxl_sample_type;
+
+/*
+ * Image description available after jxl_decoder_try_init, before render.
+ *
+ * width and height are the display size: orientations 5..8 swap the codestream
+ * axes, matching jxl_image_header and the rendered image.
+ * owidth and oheight are that same pixel grid before orientation is applied.
+ * Orientations 1..4 leave them equal to width and height; 5..8 swap the axes.
+ * orientation is the EXIF-style value from the codestream, 1..8. 1 is upright.
+ * The codestream has no DPI. have_intrinsic_size is the optional suggested
+ * display size in pixels; otherwise width and height are the pixel size.
+ * When have_icc is set, icc/icc_len are the colorspace and color.color_space is
+ * the only defined field of color. icc is borrowed from dec until destroy.
+ * When the metadata bundle is the all-default encoding, color is sRGB and
+ * xyb_encoded is 1 (pixels are stored in XYB).
+ */
+typedef struct {
+    uint32_t width;
+    uint32_t height;
+    uint32_t owidth;
+    uint32_t oheight;
+    uint32_t orientation;
+    int have_alpha;
+    int alpha_premultiplied;
+    jxl_sample_type sample_type;
+    uint32_t bits_per_sample;
+    uint32_t exponent_bits;
+    int have_intrinsic_size;
+    uint32_t intrinsic_width;
+    uint32_t intrinsic_height;
+    int xyb_encoded;
+    int have_icc;
+    jxl_color_encoding color;
+    const uint8_t *icc;
+    size_t icc_len;
+} jxl_decoder_info;
+
+/* JXL_NEED_MORE_DATA until jxl_decoder_try_init succeeds. */
+jxl_status_t jxl_decoder_get_info(const jxl_decoder *dec, jxl_decoder_info *out);
+
 /*
  * Returns the first Exif aux box, if any. Payload bytes are borrowed from dec
  * until jxl_decoder_destroy. When status is JXL_EXIF_DECODING, feed more input
