@@ -18,6 +18,10 @@ jxl_bs_status_t jxl_image_metadata_parse(jxl_bs *bs, jxl_parsed_image_header *ou
     /* Caller (image_header_parse) zeroes `out` and fills size before this runs. */
     out->orientation = 1;
     out->bit_depth_bits = 8;
+    out->intensity_target = 255.0f;
+    out->min_nits = 0.0f;
+    out->tone_mapping_relative = 0;
+    out->linear_below = 0.0f;
     out->xyb_encoded = 1;
     out->modular_16bit_buffers = 1;
     out->alpha_associated = -1;
@@ -145,7 +149,7 @@ jxl_bs_status_t jxl_image_metadata_parse(jxl_bs *bs, jxl_parsed_image_header *ou
     }
 
     if (extra_fields) {
-        st = skip_tone_mapping(bs);
+        st = jxl_tone_mapping_parse(bs, out);
         if (st != JXL_BS_OK) {
             return st;
         }

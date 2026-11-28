@@ -20,9 +20,18 @@
  * render in the tagged RGB encoding, or in sRGB when the tag itself is XYB.
  * A gray image is requested as gray sRGB. An RGB ICC profile is requested as
  * the output so those pixels match the sidecar.
+ *
+ *   decode_pnm --sdr input.jxl output
+ *
+ * --sdr tone-maps a floating-point image to 8-bit sRGB. The source range is
+ * the codestream ToneMapping tag: [min_nits, intensity_target] mapped onto a
+ * 255-nit display (Rec. ITU-R BT.2408). Integer images ignore the switch.
  */
 
 #include "jxl/decode.h"
+
+#include "render/color/tone_map.h"
+#include "render/color_transform.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -195,8 +204,92 @@ static int write_icc(const char *stem, const uint8_t *icc, size_t icc_len) {
     return 0;
 }
 
-static int write_image(const char *stem, const jxl_decoder_info *info, const jxl_render *render,
-                       int cmyk) {
+static jxl_transfer_function_i transfer_internal(jxl_transfer_function tf) {
+    switch (tf) {
+    case JXL_TRANSFER_FUNCTION_LINEAR:
+        return JXL_TRANSFER_LINEAR_I;
+    case JXL_TRANSFER_FUNCTION_SRGB:
+        return JXL_TRANSFER_SRGB_I;
+    case JXL_TRANSFER_FUNCTION_709:
+        return JXL_TRANSFER_BT709_I;
+    case JXL_TRANSFER_FUNCTION_PQ:
+        return JXL_TRANSFER_PQ_I;
+    case JXL_TRANSFER_FUNCTION_HLG:
+        return JXL_TRANSFER_HLG_I;
+    default:
+        return JXL_TRANSFER_LINEAR_I;
+    }
+}
+
+/* Map HDR linear light onto 8-bit sRGB. src[0..colors) are replaced by owned copies. */
+static int tone_map_to_sdr(jxl_context *ctx, const jxl_decoder_info *info, int cmyk, size_t n,
+                           uint32_t planes, const float **src, float **owned) {
+    uint32_t colors;
+    uint32_t i;
+    jxl_transfer_function_i tf;
+    jxl_hdr_params hdr;
+    float intensity;
+    float knee;
+
+    if (cmyk || planes == 0 || n == 0) {
+        return 0;
+    }
+    colors = info->color.color_space == JXL_COLOR_SPACE_GRAY ? 1u : 3u;
+    if (colors > planes) {
+        colors = planes;
+    }
+    if (colors != 1u && colors != 3u) {
+        return 0;
+    }
+    intensity = info->intensity_target > 0.0f ? info->intensity_target : 255.0f;
+    knee = info->linear_below;
+    if (info->tone_mapping_relative) {
+        knee *= intensity;
+    }
+    fprintf(stderr, "sdr: [%.4g, %.4g] nits -> 255 nits, linear_below %.4g nits\n", info->min_nits,
+            intensity, knee);
+
+    tf = info->have_icc ? JXL_TRANSFER_LINEAR_I : transfer_internal(info->color.transfer_function);
+    if (tf == JXL_TRANSFER_HLG_I) {
+        fprintf(stderr, "sdr: HLG samples are tone-mapped as linear light\n");
+        tf = JXL_TRANSFER_LINEAR_I;
+    }
+    for (i = 0; i < colors; ++i) {
+        owned[i] = (float *)malloc(n * sizeof(float));
+        if (owned[i] == NULL) {
+            return -1;
+        }
+        memcpy(owned[i], src[i], n * sizeof(float));
+        jxl_color_transform_apply_inverse_transfer(ctx, owned[i], n, tf, intensity);
+    }
+    memset(&hdr, 0, sizeof(hdr));
+    if (info->color.primaries == JXL_PRIMARIES_2100 ||
+        info->color.transfer_function == JXL_TRANSFER_FUNCTION_PQ ||
+        info->color.transfer_function == JXL_TRANSFER_FUNCTION_HLG) {
+        hdr.luminances[0] = 0.2627f;
+        hdr.luminances[1] = 0.6780f;
+        hdr.luminances[2] = 0.0593f;
+    } else {
+        hdr.luminances[0] = 0.2126f;
+        hdr.luminances[1] = 0.7152f;
+        hdr.luminances[2] = 0.0722f;
+    }
+    hdr.intensity_target = intensity;
+    hdr.min_nits = info->min_nits;
+    if (colors == 1u) {
+        jxl_color_tone_map_luma(ctx, owned[0], n, &hdr, 255.0f, 0);
+    } else {
+        jxl_color_tone_map(ctx, owned[0], owned[1], owned[2], n, &hdr, 255.0f, 0);
+    }
+    for (i = 0; i < colors; ++i) {
+        jxl_color_transform_apply_forward_transfer(ctx, owned[i], n, JXL_TRANSFER_SRGB_I, 255.0f);
+        src[i] = owned[i];
+    }
+    return 0;
+}
+
+static int write_image(const char *stem, jxl_context *ctx, const jxl_decoder_info *info,
+                       const jxl_render *render, int cmyk, int sdr) {
     uint32_t width = jxl_render_width(render);
     uint32_t height = jxl_render_height(render);
     uint32_t planes = jxl_render_num_planes(render);
@@ -209,6 +302,7 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
     char path[1024];
     FILE *f;
     const float **src;
+    float *owned[3];
     uint32_t p;
     uint32_t y;
 
@@ -218,6 +312,9 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
     }
     gray = !cmyk && info->color.color_space == JXL_COLOR_SPACE_GRAY;
     is_float = info->sample_type == JXL_SAMPLE_FLOAT;
+    if (sdr && is_float) {
+        is_float = 0;
+    }
     use_pam = cmyk || info->have_alpha || (gray ? planes != 1u : planes != 3u);
     use_pfm = is_float && !use_pam;
     if (use_pfm) {
@@ -234,6 +331,9 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
     if (src == NULL) {
         return -1;
     }
+    owned[0] = NULL;
+    owned[1] = NULL;
+    owned[2] = NULL;
     for (p = 0; p < planes; ++p) {
         src[p] = jxl_render_plane(render, p);
         if (src[p] == NULL) {
@@ -242,14 +342,31 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
             return -1;
         }
     }
+    if (sdr && info->sample_type == JXL_SAMPLE_FLOAT) {
+        if (tone_map_to_sdr(ctx, info, cmyk, (size_t)width * (size_t)height, planes, src, owned) !=
+            0) {
+            free(owned[0]);
+            free(owned[1]);
+            free(owned[2]);
+            free(src);
+            fprintf(stderr, "out of memory\n");
+            return -1;
+        }
+    }
 
     if (snprintf(path, sizeof(path), "%s%s", stem, ext) >= (int)sizeof(path)) {
+        free(owned[0]);
+        free(owned[1]);
+        free(owned[2]);
         free(src);
         fprintf(stderr, "output path too long\n");
         return -1;
     }
     f = fopen(path, "wb");
     if (f == NULL) {
+        free(owned[0]);
+        free(owned[1]);
+        free(owned[2]);
         free(src);
         fprintf(stderr, "cannot write %s\n", path);
         return -1;
@@ -267,6 +384,9 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
                     float s = src[p][(size_t)y * width + x];
                     if (!write_bytes(f, &s, sizeof(s))) {
                         fclose(f);
+                        free(owned[0]);
+                        free(owned[1]);
+                        free(owned[2]);
                         free(src);
                         return -1;
                     }
@@ -277,12 +397,18 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
         uint8_t *row;
         size_t row_bytes;
         int two_byte;
-        maxval = is_float ? 65535u : sample_maxval(info->bits_per_sample);
+        maxval = (sdr && info->sample_type == JXL_SAMPLE_FLOAT)
+                     ? 255u
+                     : (info->sample_type == JXL_SAMPLE_FLOAT ? 65535u
+                                                              : sample_maxval(info->bits_per_sample));
         two_byte = maxval > 255u;
         row_bytes = (size_t)width * planes * (two_byte ? 2u : 1u);
         row = (uint8_t *)malloc(row_bytes);
         if (row == NULL) {
             fclose(f);
+            free(owned[0]);
+            free(owned[1]);
+            free(owned[2]);
             free(src);
             return -1;
         }
@@ -310,6 +436,9 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
             if (!write_bytes(f, row, row_bytes)) {
                 free(row);
                 fclose(f);
+                free(owned[0]);
+                free(owned[1]);
+                free(owned[2]);
                 free(src);
                 return -1;
             }
@@ -318,6 +447,9 @@ static int write_image(const char *stem, const jxl_decoder_info *info, const jxl
     }
 
     fclose(f);
+    free(owned[0]);
+    free(owned[1]);
+    free(owned[2]);
     free(src);
     printf("%s\n", path);
     return 0;
@@ -334,15 +466,21 @@ int main(int argc, char **argv) {
     size_t icc_len = 0;
     char stem[1024];
     int cmyk;
+    int sdr = 0;
+    int argi = 1;
     jxl_status_t st;
     int rc = 1;
 
-    if (argc != 3) {
-        fprintf(stderr, "usage: %s input.jxl output\n", argv[0]);
+    if (argc >= 2 && strcmp(argv[1], "--sdr") == 0) {
+        sdr = 1;
+        argi = 2;
+    }
+    if (argc - argi != 2) {
+        fprintf(stderr, "usage: %s [--sdr] input.jxl output\n", argv[0]);
         return 2;
     }
-    if (read_file(argv[1], &file, &file_len) != 0) {
-        fprintf(stderr, "cannot read %s\n", argv[1]);
+    if (read_file(argv[argi], &file, &file_len) != 0) {
+        fprintf(stderr, "cannot read %s\n", argv[argi]);
         return 1;
     }
     if (jxl_context_create(NULL, &ctx) != JXL_OK || jxl_decoder_create(ctx, NULL, &dec) != JXL_OK) {
@@ -376,8 +514,12 @@ int main(int argc, char **argv) {
         fprintf(stderr, "render: %s (%s)\n", jxl_decoder_last_error(dec), jxl_status_string(st));
         goto done;
     }
-    stem_path(stem, sizeof(stem), argv[2]);
-    if (write_image(stem, &info, render, cmyk) != 0) {
+    if (sdr && info.sample_type != JXL_SAMPLE_FLOAT) {
+        fprintf(stderr, "--sdr ignored: image is not floating point\n");
+        sdr = 0;
+    }
+    stem_path(stem, sizeof(stem), argv[argi + 1]);
+    if (write_image(stem, ctx, &info, render, cmyk, sdr) != 0) {
         goto done;
     }
     if (icc != NULL && write_icc(stem, icc, icc_len) != 0) {

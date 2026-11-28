@@ -48,6 +48,11 @@ typedef enum {
  * the only defined field of color. icc is borrowed from dec until destroy.
  * When the metadata bundle is the all-default encoding, color is sRGB and
  * xyb_encoded is 1 (pixels are stored in XYB).
+ * intensity_target and min_nits are the codestream ToneMapping range in nits.
+ * They are 255 and 0 when that bundle is absent or marked all-default.
+ * have_tone_mapping is 1 when the file stored a non-default bundle.
+ * linear_below is absolute nits, or a fraction of the display peak when
+ * tone_mapping_relative is set.
  */
 typedef struct {
     uint32_t width;
@@ -64,6 +69,11 @@ typedef struct {
     uint32_t intrinsic_width;
     uint32_t intrinsic_height;
     int xyb_encoded;
+    int have_tone_mapping;
+    float intensity_target;
+    float min_nits;
+    int tone_mapping_relative;
+    float linear_below;
     int have_icc;
     jxl_color_encoding color;
     const uint8_t *icc;

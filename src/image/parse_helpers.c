@@ -397,31 +397,45 @@ jxl_bs_status_t jxl_extensions_parse(jxl_bs *bs) {
     return JXL_BS_OK;
 }
 
-jxl_bs_status_t skip_tone_mapping(jxl_bs *bs) {
+jxl_bs_status_t jxl_tone_mapping_parse(jxl_bs *bs, jxl_parsed_image_header *out) {
     int all_default = 0;
-    int relative_to_max_display = 0;
-    float scratch = 0.0f;
+    int relative = 0;
+    float intensity = 0.0f;
+    float min_nits = 0.0f;
+    float linear_below = 0.0f;
     jxl_bs_status_t st = jxl_bs_read_bool(bs, &all_default);
     if (st != JXL_BS_OK) {
         return st;
     }
-    if (all_default) {
+    if (all_default || out == NULL) {
         return JXL_BS_OK;
     }
-    st = jxl_bs_read_f16_as_f32(bs, &scratch);
+    st = jxl_bs_read_f16_as_f32(bs, &intensity);
     if (st != JXL_BS_OK) {
         return st;
     }
-    st = jxl_bs_read_f16_as_f32(bs, &scratch);
+    st = jxl_bs_read_f16_as_f32(bs, &min_nits);
     if (st != JXL_BS_OK) {
         return st;
     }
-    st = jxl_bs_read_bool(bs, &relative_to_max_display);
+    st = jxl_bs_read_bool(bs, &relative);
     if (st != JXL_BS_OK) {
         return st;
     }
-    (void)relative_to_max_display;
-    return jxl_bs_read_f16_as_f32(bs, &scratch);
+    st = jxl_bs_read_f16_as_f32(bs, &linear_below);
+    if (st != JXL_BS_OK) {
+        return st;
+    }
+    if (!(intensity > 0.0f) || min_nits < 0.0f || min_nits > intensity || linear_below < 0.0f ||
+        (relative && linear_below > 1.0f)) {
+        return JXL_BS_VALIDATION_FAILED;
+    }
+    out->have_tone_mapping = 1;
+    out->intensity_target = intensity;
+    out->min_nits = min_nits;
+    out->tone_mapping_relative = relative;
+    out->linear_below = linear_below;
+    return JXL_BS_OK;
 }
 
 jxl_bs_status_t skip_f16_array(jxl_bs *bs, size_t count) {

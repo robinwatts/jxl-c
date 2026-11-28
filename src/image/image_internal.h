@@ -91,6 +91,12 @@ typedef struct {
     int have_intrinsic_size;
     uint32_t intrinsic_width;
     uint32_t intrinsic_height;
+    /* ToneMapping bundle. Defaults are 255 nits, min 0, linear_below 0. */
+    int have_tone_mapping;
+    float intensity_target;
+    float min_nits;
+    int tone_mapping_relative;
+    float linear_below;
     uint32_t num_extra_channels;
     uint8_t ec_dim_shift[256];
     uint32_t ec_dim_shift_count;

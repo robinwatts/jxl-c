@@ -762,6 +762,11 @@ jxl_status_t jxl_decoder_get_info(const jxl_decoder *dec, jxl_decoder_info *out)
     out->intrinsic_width = parsed->have_intrinsic_size ? parsed->intrinsic_width : 0;
     out->intrinsic_height = parsed->have_intrinsic_size ? parsed->intrinsic_height : 0;
     out->xyb_encoded = parsed->xyb_encoded;
+    out->have_tone_mapping = parsed->have_tone_mapping;
+    out->intensity_target = parsed->intensity_target > 0.0f ? parsed->intensity_target : 255.0f;
+    out->min_nits = parsed->min_nits;
+    out->tone_mapping_relative = parsed->tone_mapping_relative;
+    out->linear_below = parsed->linear_below;
     out->have_icc = parsed->color.have_icc_profile;
     if (out->have_icc) {
         decoder_info_color_space(&parsed->color, &out->color);
