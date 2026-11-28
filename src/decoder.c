@@ -489,7 +489,7 @@ static jxl_status_t decoder_apply_output_color_transform(jxl_decoder *dec, jxl_r
 
     target_icc = dec->requested_icc;
     target_icc_len = dec->requested_icc_len;
-    if (target_icc == NULL || target_icc_len == 0) {
+    if ((target_icc == NULL || target_icc_len == 0) && !dec->has_requested_color_encoding) {
         return JXL_OK;
     }
 
@@ -526,8 +526,18 @@ static jxl_status_t decoder_apply_output_color_transform(jxl_decoder *dec, jxl_r
         }
     }
 
+    if (!use_cms && !jxl_color_encoding_is_d65_srgb_fast_path(&target_parsed)) {
+        if (target_icc != NULL && target_icc_len > 0) {
+            use_cms = 1;
+        } else {
+            return JXL_ERROR_UNSUPPORTED;
+        }
+    }
     if (use_cms) {
         float *planes[3];
+        if (target_icc == NULL || target_icc_len == 0) {
+            return JXL_ERROR_UNSUPPORTED;
+        }
         jxl_color_transform_xyb_to_linear_rgb(dec->ctx, r->planes[0], r->planes[1], r->planes[2], px_count,
                                               &parsed->opsin_inverse, 255.0f);
         planes[0] = r->planes[0];
@@ -535,10 +545,6 @@ static jxl_status_t decoder_apply_output_color_transform(jxl_decoder *dec, jxl_r
         planes[2] = r->planes[2];
         return decoder_cms_transform(dec, k_jxl_linear_srgb_icc, k_jxl_linear_srgb_icc_len, target_icc,
                                      target_icc_len, planes, 3, px_count);
-    }
-
-    if (!jxl_color_encoding_is_d65_srgb_fast_path(&target_parsed)) {
-        return JXL_ERROR_UNSUPPORTED;
     }
 
     return jxl_color_transform_xyb_to_encoding(dec->ctx, r->planes[0], r->planes[1], r->planes[2], px_count,

@@ -653,6 +653,10 @@ if(JXL_C_BUILD_FUZZ)
     endif()
 endif()
 
+add_executable(decode_pnm tools/decode_pnm.c)
+target_link_libraries(decode_pnm PRIVATE jxl_c)
+target_include_directories(decode_pnm PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 if(JXL_C_BUILD_TOOLS)
     add_executable(bench_decode tools/bench_decode.c)
     jxl_c_enable_ipo(bench_decode)
