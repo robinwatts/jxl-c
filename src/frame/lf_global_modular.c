@@ -70,7 +70,7 @@ jxl_frame_status_t jxl_lf_global_modular_consume(jxl_context *alloc, jxl_bs *bs,
         ma_params.node_limit = node_limit;
         ma_params.depth_limit = 2048;
 
-        st = jxl_ma_config_parse(alloc, bs, &ma_params, global_ma);
+        st = jxl_ma_config_parse(params->ctx, bs, &ma_params, global_ma);
         if (st != JXL_MODULAR_OK) {
             return modular_to_frame(st);
         }

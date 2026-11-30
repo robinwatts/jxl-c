@@ -187,7 +187,7 @@ static jxl_frame_status_t setup_modular_dest(jxl_frame *frame,
         ma_params.tracker = NULL;
         ma_params.node_limit = node_limit;
         ma_params.depth_limit = 2048;
-        if (jxl_ma_config_parse(g_alloc, &gbs, &ma_params, global_ma) != JXL_MODULAR_OK) {
+        if (jxl_ma_config_parse(g_ctx, &gbs, &ma_params, global_ma) != JXL_MODULAR_OK) {
             return JXL_FRAME_DECODER_ERROR;
         }
     }

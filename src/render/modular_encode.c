@@ -237,7 +237,7 @@ jxl_status_t jxl_modular_encode_keyframe(const jxl_keyframe_render_params *param
             ma_params.node_limit = node_limit;
             ma_params.depth_limit = 2048;
 
-            mst = jxl_ma_config_parse(params->alloc, &gbs, &ma_params, &global_ma);
+            mst = jxl_ma_config_parse(params->ctx, &gbs, &ma_params, &global_ma);
             st = modular_to_status(mst);
             if (st != JXL_OK) {
                 jxl_render_set_error((jxl_keyframe_render_params *)params,

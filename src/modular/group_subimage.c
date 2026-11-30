@@ -567,7 +567,7 @@ jxl_modular_status_t jxl_modular_subimage_recursive_decode(
     jxl_modular_recursive_image_init(&recursive);
 
     st = jxl_modular_subimage_recursive(
-        alloc, bs, sub, dest, mod_params, global_ma, allow_partial, &recursive);
+        ctx, alloc, bs, sub, dest, mod_params, global_ma, allow_partial, &recursive);
     if (st != JXL_MODULAR_OK) {
         if (JXL_DEBUG_FLAG(ctx, debug_pg_fail)) {
             fprintf(stderr, "subimage_recursive fail st=%d bits=%zu\n", (int)st, bs->num_read_bits);

@@ -28,7 +28,8 @@ int jxl_modular_recursive_image_is_valid(const jxl_modular_recursive_image *img)
 
 /* Rust TransformedModularSubimage::recursive(). */
 jxl_modular_status_t jxl_modular_subimage_recursive(
-    jxl_context *alloc, jxl_bs *bs, const jxl_modular_transformed_subimage *sub,
+    jxl_context *library_ctx, jxl_context *alloc, jxl_bs *bs,
+    const jxl_modular_transformed_subimage *sub,
     jxl_modular_image_destination *dest, const jxl_modular_params *mod_params,
     const jxl_ma_config *global_ma, int allow_partial, jxl_modular_recursive_image *out);
 

@@ -46,14 +46,16 @@ static void ma_tree_free(jxl_context *alloc, jxl_ma_tree_node *node) {
 }
 
 void jxl_ma_config_destroy(jxl_context *alloc, jxl_ma_config *cfg) {
-    (void)alloc;
+    jxl_context *owner;
     if (cfg == NULL) {
         return;
     }
-    ma_tree_free(alloc, cfg->tree);
+    /* The tree and decoder were allocated from the context passed to parse. */
+    owner = cfg->alloc != NULL ? cfg->alloc : alloc;
+    ma_tree_free(owner, cfg->tree);
     cfg->tree = NULL;
-    if (cfg->decoder != NULL && cfg->alloc != NULL) {
-        jxl_coding_decoder_destroy(cfg->alloc, cfg->decoder);
+    if (cfg->decoder != NULL && owner != NULL) {
+        jxl_coding_decoder_destroy(owner, cfg->decoder);
     }
     cfg->decoder = NULL;
     cfg->alloc = NULL;
@@ -120,6 +122,7 @@ jxl_modular_status_t jxl_ma_config_parse(jxl_context *alloc, jxl_bs *bs,
     if (from_coding(cst) != JXL_MODULAR_OK) {
         return from_coding(cst);
     }
+    jxl_coding_decoder_attach_context(tree_decoder, alloc);
     if (ma_infinite_tree_dist(tree_decoder)) {
         jxl_coding_decoder_destroy(alloc, tree_decoder);
         return JXL_MODULAR_INVALID_MA_TREE;
@@ -266,6 +269,7 @@ jxl_modular_status_t jxl_ma_config_parse(jxl_context *alloc, jxl_bs *bs,
         jxl_free(alloc, nodes);
         return from_coding(cst);
     }
+    jxl_coding_decoder_attach_context(sample_decoder, alloc);
 
     map_len = 0;
     cluster_map = jxl_coding_decoder_cluster_map(sample_decoder, &map_len);

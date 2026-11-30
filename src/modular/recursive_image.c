@@ -56,9 +56,10 @@ int jxl_modular_recursive_image_is_valid(const jxl_modular_recursive_image *img)
 }
 
 jxl_modular_status_t jxl_modular_subimage_recursive(
-    jxl_context *alloc, jxl_bs *bs, const jxl_modular_transformed_subimage *sub,
-    jxl_modular_image_destination *dest, const jxl_modular_params *mod_params,
-    const jxl_ma_config *global_ma, int allow_partial, jxl_modular_recursive_image *out) {
+    jxl_context *library_ctx, jxl_context *alloc, jxl_bs *bs,
+    const jxl_modular_transformed_subimage *sub, jxl_modular_image_destination *dest,
+    const jxl_modular_params *mod_params, const jxl_ma_config *global_ma, int allow_partial,
+    jxl_modular_recursive_image *out) {
     size_t ti;
     jxl_modular_channels channels;
     jxl_modular_parse_ctx ctx = {0};
@@ -76,6 +77,7 @@ jxl_modular_status_t jxl_modular_subimage_recursive(
     ctx.params = mod_params;
     ctx.global_ma = global_ma;
     ctx.tracker = NULL;
+    ctx.ctx = library_ctx;
     ctx.retain_pretransform_channels = 1;
 
 

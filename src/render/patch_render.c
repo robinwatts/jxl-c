@@ -545,7 +545,7 @@ jxl_status_t jxl_decode_modular_prereq_frame(jxl_context *library_ctx, jxl_conte
         ma_params.node_limit = node_limit;
         ma_params.depth_limit = 2048;
 
-        if (jxl_ma_config_parse(alloc, &gbs, &ma_params, &global_ma) != JXL_MODULAR_OK) {
+        if (jxl_ma_config_parse(library_ctx, &gbs, &ma_params, &global_ma) != JXL_MODULAR_OK) {
             return JXL_ERROR_INVALID_INPUT;
         }
     }

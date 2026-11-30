@@ -178,6 +178,7 @@ jxl_vardct_status_t jxl_hf_pass_parse(jxl_context *ctx, jxl_context *alloc, jxl_
             jxl_hf_pass_destroy(alloc, out);
             return jxl_vardct_from_coding(cst);
         }
+        jxl_coding_decoder_attach_context(out->order_decoder, ctx);
         uint32_t used = out->used_orders;
         for (idx = 0; idx < JXL_HF_PASS_ORDER_COUNT; ++idx) {
             size_t bw = k_block_sizes[idx][0];
@@ -239,6 +240,7 @@ jxl_vardct_status_t jxl_hf_pass_parse(jxl_context *ctx, jxl_context *alloc, jxl_
         jxl_hf_pass_destroy(alloc, out);
         return jxl_vardct_from_coding(cst);
     }
+    jxl_coding_decoder_attach_context(out->hf_dist, ctx);
 
     return JXL_VARDCT_OK;
 }

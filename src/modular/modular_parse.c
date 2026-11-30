@@ -181,7 +181,7 @@ jxl_modular_status_t jxl_modular_read_local_header(jxl_context *alloc, jxl_bs *b
         ma_params.node_limit = node_limit;
         ma_params.depth_limit = 2048;
 
-        if (jxl_ma_config_parse(alloc, bs, &ma_params, &out->ma_ctx) != JXL_MODULAR_OK) {
+        if (jxl_ma_config_parse(ctx->ctx, bs, &ma_params, &out->ma_ctx) != JXL_MODULAR_OK) {
             jxl_modular_channels_free(alloc, &transformed);
             jxl_modular_header_ma_free(alloc, out);
             jxl_modular_header_ma_init(out);

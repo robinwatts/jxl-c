@@ -226,7 +226,7 @@ jxl_frame_status_t jxl_lf_global_consume(jxl_context *alloc, jxl_bs *bs,
         ma_params.node_limit = node_limit;
         ma_params.depth_limit = 2048;
 
-        mst = jxl_ma_config_parse(alloc, bs, &ma_params, &out->global_ma);
+        mst = jxl_ma_config_parse(params->ctx, bs, &ma_params, &out->global_ma);
         fst = modular_to_frame(mst);
         if (fst != JXL_FRAME_OK) {
             return fst;
