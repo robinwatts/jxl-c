@@ -435,8 +435,8 @@ static jxl_frame_status_t parse_non_default(jxl_context *alloc, jxl_bs *bs,
             }
         }
         if (image != NULL && image->have_animation) {
-            const jxl_u32_spec dur[4] = {JXL_U32_C(0), JXL_U32_C(1), JXL_U32_BITS(1, 8),
-                                         JXL_U32_BITS(1, 32)};
+            const jxl_u32_spec dur[4] = {JXL_U32_C(0), JXL_U32_C(1), JXL_U32_BITS(0, 8),
+                                         JXL_U32_BITS(0, 32)};
             JXL_FRAME_TRY_BS(jxl_bs_read_u32(bs, dur, &h->duration));
             if (image->have_timecodes) {
                 JXL_FRAME_TRY_BS(jxl_bs_read_bits(bs, 32, &h->timecode));

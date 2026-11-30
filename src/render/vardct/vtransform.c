@@ -88,9 +88,8 @@ static void transform_dct4(jxl_context *alloc, jxl_subgrid_f32 coeff, jxl_dct_2d
             for (iy = 0; iy < 4; ++iy) {
                 size_t ix;
                 const float *src_row = src + (y + iy * 2) * src_st + x;
-                float *tile_row = tile + iy * 4;
                 for (ix = 0; ix < 4; ++ix) {
-                    tile_row[ix] = src_row[ix * 2];
+                    tile[ix * 4 + iy] = src_row[ix * 2];
                 }
             }
             dct_2d(alloc, jxl_subgrid_f32_from_buf(tile, 4, 4, 4), JXL_DCT_INVERSE);
