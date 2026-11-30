@@ -71,6 +71,7 @@ static void test_modular_header_global(void) {
     ctx.params = &params;
     ctx.global_ma = &global_ma;
     ctx.tracker = NULL;
+    ctx.ctx = alloc;
 
 
     jxl_modular_header_ma_init(&hm);
