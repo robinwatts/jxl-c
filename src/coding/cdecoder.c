@@ -791,6 +791,7 @@ static jxl_coding_status_t decoder_parse_assume_no_lz77(jxl_context *alloc, jxl_
     }
     memset(dec, 0, sizeof(*dec));
     dec->alloc = alloc;
+    dec->ctx = alloc;
     dec->lz77_enabled = 0;
     st = decoder_inner_parse(alloc, bs, num_dist, dec);
     if (st != JXL_CODING_OK) {
@@ -955,6 +956,7 @@ jxl_coding_status_t jxl_coding_decoder_parse(jxl_context *alloc, jxl_bs *bs,
     }
     memset(dec, 0, sizeof(*dec));
     dec->alloc = alloc;
+    dec->ctx = alloc;
 
     st = lz77_parse(bs, dec);
     if (st != JXL_CODING_OK) {
@@ -1421,6 +1423,7 @@ jxl_coding_status_t jxl_coding_read_clusters(jxl_context *alloc, jxl_bs *bs,
             jxl_free(alloc, clusters);
             return st;
         }
+        jxl_coding_decoder_attach_context(decoder, alloc);
         st = jxl_coding_decoder_begin(decoder, bs);
         if (st != JXL_CODING_OK) {
             jxl_coding_decoder_destroy(alloc, decoder);

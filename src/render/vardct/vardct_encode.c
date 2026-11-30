@@ -365,7 +365,7 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
         lp.tracker = NULL;
         lp.allow_partial = jxl_frame_group_allow_partial(lf_src);
 
-        fst = jxl_lf_global_consume(params->alloc, &lf_bs, &lp, &ctx->lf_global);
+        fst = jxl_lf_global_consume(params->ctx, &lf_bs, &lp, &ctx->lf_global);
         st = frame_to_status(fst);
         if (st != JXL_OK) {
             encode_set_error(params->error_out, params->alloc, "failed to parse lf-global for vardct render");

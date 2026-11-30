@@ -456,7 +456,7 @@ static jxl_frame_status_t hf_metadata_parse(jxl_context *alloc, jxl_bs *bs,
     ctx.params = &mod_params;
     ctx.global_ma = params->global_ma;
     ctx.tracker = params->tracker;
-
+    ctx.ctx = params->ctx;
 
     jxl_modular_image_destination_init(&meta);
     num_lf_groups = jxl_frame_header_num_lf_groups(fh);
