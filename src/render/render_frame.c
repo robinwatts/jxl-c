@@ -193,9 +193,10 @@ static jxl_status_t prepare_color_fb_jpeg_upsample(jxl_context *alloc,
                                            color_fb[ch].height, color_fb[ch].stride);
         if (jxl_channel_shift_hshift(&shift) == 0 && jxl_channel_shift_vshift(&shift) == 0) {
             uint32_t y;
-            for (y = 0; y < ds_extent.height; ++y) {
+            /* ds_extent is rounded up to an even JPEG grid and can exceed fb_extent. */
+            for (y = 0; y < fb_extent.height; ++y) {
                 uint32_t x;
-                for (x = 0; x < ds_extent.width; ++x) {
+                for (x = 0; x < fb_extent.width; ++x) {
                     owned[(size_t)y * fb_extent.width + x] =
                         jxl_const_subgrid_f32_get(src, (size_t)src_left + x, (size_t)src_top + y);
                 }
