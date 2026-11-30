@@ -5,7 +5,11 @@
 #include "jxl/types.h"
 
 #if defined(JXL_C_HAVE_LCMS2)
+#ifdef USE_LCMS2MT
+#include <lcms2mt.h>
+#else
 #include <lcms2.h>
+#endif
 #endif
 
 jxl_status_t jxl_deps_self_test(void) {
