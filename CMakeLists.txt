@@ -161,6 +161,7 @@ set(JXL_C_PUBLIC_HEADERS
     include/jxl/jxl.h
     include/jxl/status.h
     include/jxl/color_encoding.h
+    include/jxl/color.h
     include/jxl/types.h
     include/jxl/types.h
     include/jxl/context.h
@@ -655,9 +656,7 @@ endif()
 
 add_executable(decode_pnm tools/decode_pnm.c)
 target_link_libraries(decode_pnm PRIVATE jxl_c)
-target_include_directories(decode_pnm PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(decode_pnm PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 if(JXL_C_BUILD_TOOLS)
     add_executable(bench_decode tools/bench_decode.c)

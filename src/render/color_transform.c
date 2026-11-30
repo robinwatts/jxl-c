@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #include "color_transform.h"
 
+#include <jxl/color.h>
+
 #include "render/color/color_transform_internal.h"
 #include "render/color/fastmath.h"
 #include "render/color/opsin_internal.h"
@@ -297,6 +299,53 @@ void jxl_color_transform_apply_inverse_transfer(jxl_context *ctx, float *samples
     default:
         break;
     }
+}
+
+static int public_transfer(jxl_transfer_function tf, jxl_transfer_function_i *out) {
+    switch (tf) {
+    case JXL_TRANSFER_FUNCTION_LINEAR:
+        *out = JXL_TRANSFER_LINEAR_I;
+        return 1;
+    case JXL_TRANSFER_FUNCTION_SRGB:
+        *out = JXL_TRANSFER_SRGB_I;
+        return 1;
+    case JXL_TRANSFER_FUNCTION_709:
+        *out = JXL_TRANSFER_BT709_I;
+        return 1;
+    case JXL_TRANSFER_FUNCTION_PQ:
+        *out = JXL_TRANSFER_PQ_I;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+jxl_status_t jxl_color_to_linear(jxl_context *ctx, float *samples, size_t n,
+                                 jxl_transfer_function tf, float intensity_target) {
+    jxl_transfer_function_i internal;
+
+    if (n == 0) {
+        return JXL_OK;
+    }
+    if (samples == NULL || !public_transfer(tf, &internal)) {
+        return samples == NULL ? JXL_ERROR_INVALID_INPUT : JXL_ERROR_UNSUPPORTED;
+    }
+    jxl_color_transform_apply_inverse_transfer(ctx, samples, n, internal, intensity_target);
+    return JXL_OK;
+}
+
+jxl_status_t jxl_color_from_linear(jxl_context *ctx, float *samples, size_t n,
+                                   jxl_transfer_function tf, float intensity_target) {
+    jxl_transfer_function_i internal;
+
+    if (n == 0) {
+        return JXL_OK;
+    }
+    if (samples == NULL || !public_transfer(tf, &internal)) {
+        return samples == NULL ? JXL_ERROR_INVALID_INPUT : JXL_ERROR_UNSUPPORTED;
+    }
+    jxl_color_transform_apply_forward_transfer(ctx, samples, n, internal, intensity_target);
+    return JXL_OK;
 }
 
 void jxl_color_transform_xyb_to_srgb(jxl_context *ctx, float *x, float *y, float *b,

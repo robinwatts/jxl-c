@@ -28,10 +28,8 @@
  * 255-nit display (Rec. ITU-R BT.2408). Integer images ignore the switch.
  */
 
+#include "jxl/color.h"
 #include "jxl/decode.h"
-
-#include "render/color/tone_map.h"
-#include "render/color_transform.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -204,29 +202,12 @@ static int write_icc(const char *stem, const uint8_t *icc, size_t icc_len) {
     return 0;
 }
 
-static jxl_transfer_function_i transfer_internal(jxl_transfer_function tf) {
-    switch (tf) {
-    case JXL_TRANSFER_FUNCTION_LINEAR:
-        return JXL_TRANSFER_LINEAR_I;
-    case JXL_TRANSFER_FUNCTION_SRGB:
-        return JXL_TRANSFER_SRGB_I;
-    case JXL_TRANSFER_FUNCTION_709:
-        return JXL_TRANSFER_BT709_I;
-    case JXL_TRANSFER_FUNCTION_PQ:
-        return JXL_TRANSFER_PQ_I;
-    case JXL_TRANSFER_FUNCTION_HLG:
-        return JXL_TRANSFER_HLG_I;
-    default:
-        return JXL_TRANSFER_LINEAR_I;
-    }
-}
-
 /* Map HDR linear light onto 8-bit sRGB. src[0..colors) are replaced by owned copies. */
 static int tone_map_to_sdr(jxl_context *ctx, const jxl_decoder_info *info, int cmyk, size_t n,
                            uint32_t planes, const float **src, float **owned) {
     uint32_t colors;
     uint32_t i;
-    jxl_transfer_function_i tf;
+    jxl_transfer_function tf;
     jxl_hdr_params hdr;
     float intensity;
     float knee;
@@ -249,18 +230,16 @@ static int tone_map_to_sdr(jxl_context *ctx, const jxl_decoder_info *info, int c
     fprintf(stderr, "sdr: [%.4g, %.4g] nits -> 255 nits, linear_below %.4g nits\n", info->min_nits,
             intensity, knee);
 
-    tf = info->have_icc ? JXL_TRANSFER_LINEAR_I : transfer_internal(info->color.transfer_function);
-    if (tf == JXL_TRANSFER_HLG_I) {
-        fprintf(stderr, "sdr: HLG samples are tone-mapped as linear light\n");
-        tf = JXL_TRANSFER_LINEAR_I;
-    }
+    tf = info->have_icc ? JXL_TRANSFER_FUNCTION_LINEAR : info->color.transfer_function;
     for (i = 0; i < colors; ++i) {
         owned[i] = (float *)malloc(n * sizeof(float));
         if (owned[i] == NULL) {
             return -1;
         }
         memcpy(owned[i], src[i], n * sizeof(float));
-        jxl_color_transform_apply_inverse_transfer(ctx, owned[i], n, tf, intensity);
+        if (jxl_color_to_linear(ctx, owned[i], n, tf, intensity) == JXL_ERROR_UNSUPPORTED && i == 0) {
+            fprintf(stderr, "sdr: transfer is not inverted; samples are tone-mapped as linear light\n");
+        }
     }
     memset(&hdr, 0, sizeof(hdr));
     if (info->color.primaries == JXL_PRIMARIES_2100 ||
@@ -282,7 +261,7 @@ static int tone_map_to_sdr(jxl_context *ctx, const jxl_decoder_info *info, int c
         jxl_color_tone_map(ctx, owned[0], owned[1], owned[2], n, &hdr, 255.0f, 0);
     }
     for (i = 0; i < colors; ++i) {
-        jxl_color_transform_apply_forward_transfer(ctx, owned[i], n, JXL_TRANSFER_SRGB_I, 255.0f);
+        jxl_color_from_linear(ctx, owned[i], n, JXL_TRANSFER_FUNCTION_SRGB, 255.0f);
         src[i] = owned[i];
     }
     return 0;

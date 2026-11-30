@@ -7,6 +7,7 @@
 #include <jxl/status.h>
 #include <jxl/types.h>
 #include <jxl/color_encoding.h>
+#include <jxl/color.h>
 #include <jxl/context.h>
 #include <jxl/decode.h>
 #include <jxl/encode.h>
