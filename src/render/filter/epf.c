@@ -560,7 +560,7 @@ static void epf_step_bufs_set(jxl_filter_extent channels[3], float *scratch[3],
 }
 
 static void run_epf_step(const jxl_context *ctx, const jxl_cpu_features *feat,
-                         const jxl_epf_step_bufs *bufs, const jxl_epf_filter *epf,
+                         jxl_epf_step_bufs *bufs, const jxl_epf_filter *epf,
                          const jxl_frame_header *fh, const jxl_lf_group *lf_groups,
                          uint32_t num_lf_groups, const jxl_filter_frame_region *region,
                          unsigned step, jxl_epf_row_bufs *row_bufs) {

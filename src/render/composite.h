@@ -25,7 +25,7 @@ typedef struct {
     jxl_context *alloc;
     const jxl_parsed_image_header *parsed;
     const jxl_frame_header *fh;
-    const jxl_render *new_frame;
+    jxl_render *new_frame;
     jxl_render *canvas;
     jxl_reference_store *refs;
     int prefer_canvas_base;
