@@ -22,12 +22,15 @@ typedef struct {
     int big_endian;
     int effort;
     uint32_t reserved; /* must be 0 for v1 */
+    /* 0: G, GA, RGB, or RGBA. 1: CMYK (4 channels) or CMYK+alpha (5). */
+    int cmyk;
 } jxl_simple_lossless_image_desc;
 
 /*
- * Effort-1-class modular lossless encode. Input is interleaved samples:
- * G, GA, RGB, or RGBA; 8-bit uses one byte per channel, >8-bit uses 16-bit samples
- * (little-endian in the buffer unless big_endian is set).
+ * Modular lossless encode. Input is interleaved samples:
+ * G, GA, RGB, RGBA, CMYK, or CMYK+alpha. 8-bit uses one byte per channel,
+ * >8-bit uses 16-bit samples (little-endian in the buffer unless big_endian is set).
+ * CMYK is three color channels plus a black extra channel.
  *
  * On success, *jxl_out receives an allocated buffer (free with jxl_free(ctx, *jxl_out)).
  */

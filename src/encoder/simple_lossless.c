@@ -215,8 +215,10 @@ typedef struct BitWriter {
   uint64_t buffer;
 } BitWriter;
 
+#define JXL_SL_MAX_CHANS 5
+
 typedef struct BitWriterGroup {
-  BitWriter writers[4];
+  BitWriter writers[JXL_SL_MAX_CHANS];
 } BitWriterGroup;
 
 static void bit_writer_allocate(jxl_context *alloc, BitWriter *writer,
@@ -271,7 +273,7 @@ static void bit_writer_free(jxl_context *alloc, BitWriter *writer) {
 static size_t section_size(const BitWriterGroup *group_data) {
   size_t sz = 0;
   size_t j;
-  for (j = 0; j < 4; j++) {
+  for (j = 0; j < JXL_SL_MAX_CHANS; j++) {
     const BitWriter *writer = &group_data->writers[j];
     sz += writer->bytes_written * 8 + writer->bits_in_buffer;
   }
@@ -587,7 +589,8 @@ struct JxlSimpleLosslessFrameState {
   int big_endian;
   int effort;
   int collided;
-  PrefixCode hcode[4];
+  int cmyk;
+  PrefixCode hcode[JXL_SL_MAX_CHANS];
   int16_t *lookup;
   BitWriter header;
   BitWriterGroup *group_data;
@@ -633,11 +636,52 @@ static void header_write_size(BitWriter *output, size_t size) {
   }
 }
 
+/* Extra-channel bit depth after the "not all default" bit and the type enum. */
+static void header_write_extra_bitdepth(BitWriter *output, size_t bitdepth) {
+  bit_writer_write(output, 1, 0);
+  if (bitdepth == 8) {
+    bit_writer_write(output, 2, 0);
+  } else if (bitdepth == 10) {
+    bit_writer_write(output, 2, 1);
+  } else if (bitdepth == 12) {
+    bit_writer_write(output, 2, 2);
+  } else {
+    bit_writer_write(output, 2, 3);
+    bit_writer_write(output, 6, bitdepth - 1);
+  }
+  bit_writer_write(output, 2, 0);
+  bit_writer_write(output, 2, 0);
+}
+
+static void header_write_black_channel(BitWriter *output, size_t bitdepth) {
+  bit_writer_write(output, 1, 0);
+  /* ExtraChannel::kBlack = 4, encoded as U32(0, 1, 2 + u(4), ...). */
+  bit_writer_write(output, 2, 2);
+  bit_writer_write(output, 4, 2);
+  header_write_extra_bitdepth(output, bitdepth);
+}
+
+static void header_write_alpha_channel(BitWriter *output, size_t bitdepth) {
+  if (bitdepth == 8) {
+    bit_writer_write(output, 1, 1);
+    return;
+  }
+  bit_writer_write(output, 1, 0);
+  bit_writer_write(output, 2, 0);
+  header_write_extra_bitdepth(output, bitdepth);
+  bit_writer_write(output, 1, 0);
+}
+
+static int frame_num_extra(const JxlSimpleLosslessFrameState *frame) {
+  if (frame->cmyk) return frame->nb_chans == 5 ? 2 : 1;
+  return (frame->nb_chans == 2 || frame->nb_chans == 4) ? 1 : 0;
+}
+
 static void jxl_sl_prepare_header(JxlSimpleLosslessFrameState *frame,
                                     int add_image_header, int is_last) {
   BitWriter *output = &frame->header;
   bit_writer_allocate(frame->alloc, output, 1000 + frame->num_groups * 32);
-  int have_alpha = (frame->nb_chans == 2 || frame->nb_chans == 4);
+  int nextra = frame_num_extra(frame);
   if (add_image_header) {
     bit_writer_write(output, 16, 0x0AFF);
     bit_writer_write(output, 1, 0);
@@ -662,29 +706,16 @@ static void jxl_sl_prepare_header(JxlSimpleLosslessFrameState *frame,
     } else {
       bit_writer_write(output, 1, 0);
     }
-    if (have_alpha) {
-      bit_writer_write(output, 2, 1);
-      if (frame->bitdepth == 8) {
-        bit_writer_write(output, 1, 1);
-      } else {
-        bit_writer_write(output, 1, 0);
-        bit_writer_write(output, 2, 0);
-        bit_writer_write(output, 1, 0);
-        if (frame->bitdepth == 10) {
-          bit_writer_write(output, 2, 1);
-        } else if (frame->bitdepth == 12) {
-          bit_writer_write(output, 2, 2);
-        } else {
-          bit_writer_write(output, 2, 3);
-          bit_writer_write(output, 6, frame->bitdepth - 1);
-        }
-        bit_writer_write(output, 2, 0);
-        bit_writer_write(output, 2, 0);
-        bit_writer_write(output, 1, 0);
-      }
-    } else {
+    if (nextra == 0) {
       bit_writer_write(output, 2, 0);
+    } else if (nextra == 1) {
+      bit_writer_write(output, 2, 1);
+    } else {
+      bit_writer_write(output, 2, 2);
+      bit_writer_write(output, 4, 0);
     }
+    if (frame->cmyk) header_write_black_channel(output, frame->bitdepth);
+    if (nextra > (frame->cmyk ? 1 : 0)) header_write_alpha_channel(output, frame->bitdepth);
     bit_writer_write(output, 1, 0);
     if (frame->nb_chans > 2) {
       bit_writer_write(output, 1, 1);
@@ -708,12 +739,18 @@ static void jxl_sl_prepare_header(JxlSimpleLosslessFrameState *frame,
   bit_writer_write(output, 2, 0);
   bit_writer_write(output, 1, 0);
   bit_writer_write(output, 2, 0);
-  if (have_alpha) bit_writer_write(output, 2, 0);
+  {
+    int ei;
+    for (ei = 0; ei < nextra; ei++) bit_writer_write(output, 2, 0);
+  }
   bit_writer_write(output, 2, 1);
   bit_writer_write(output, 2, 0);
   bit_writer_write(output, 1, 0);
   bit_writer_write(output, 2, 0);
-  if (have_alpha) bit_writer_write(output, 2, 0);
+  {
+    int ei;
+    for (ei = 0; ei < nextra; ei++) bit_writer_write(output, 2, 0);
+  }
   bit_writer_write(output, 1, is_last);
   if (!is_last) bit_writer_write(output, 2, 0);
   bit_writer_write(output, 2, 0);
@@ -806,7 +843,7 @@ static void frame_state_free_all(JxlSimpleLosslessFrameState *frame) {
   bit_writer_free(frame->alloc, &frame->header);
   if (frame->group_data) {
     for (g = 0; g < frame->num_groups; g++) {
-      for (c = 0; c < 4; c++) {
+      for (c = 0; c < frame->nb_chans; c++) {
         bit_writer_free(frame->alloc, &frame->group_data[g].writers[c]);
       }
     }
@@ -1081,6 +1118,35 @@ static void fill_row_rgba16(const unsigned char *rgba, size_t oxs, int32_t *y, i
   }
 }
 
+static void fill_row_cmyka8(const unsigned char *rgba, size_t oxs, int32_t *y, int32_t *co,
+                            int32_t *cg, int32_t *k, int32_t *alpha) {
+  size_t x;
+  for (x = 0; x < oxs; x++) {
+    store_ycocg(rgba[5 * x], rgba[5 * x + 1], rgba[5 * x + 2], y + x, co + x, cg + x);
+    k[x] = rgba[5 * x + 3];
+    alpha[x] = rgba[5 * x + 4];
+  }
+}
+
+static void fill_row_cmyka16(const unsigned char *rgba, size_t oxs, int32_t *y, int32_t *co,
+                             int32_t *cg, int32_t *k, int32_t *alpha, int big_endian) {
+  size_t x;
+  for (x = 0; x < oxs; x++) {
+    uint16_t c0 = load_le16(rgba + 10 * x);
+    uint16_t m = load_le16(rgba + 10 * x + 2);
+    uint16_t yy = load_le16(rgba + 10 * x + 4);
+    uint16_t kk = load_le16(rgba + 10 * x + 6);
+    uint16_t a = load_le16(rgba + 10 * x + 8);
+    if (big_endian) {
+      c0 = swap_endian(c0); m = swap_endian(m); yy = swap_endian(yy);
+      kk = swap_endian(kk); a = swap_endian(a);
+    }
+    store_ycocg(c0, m, yy, y + x, co + x, cg + x);
+    k[x] = kk;
+    alpha[x] = a;
+  }
+}
+
 static int32_t *align_ptr_i32(int32_t *ptr) {
   uintptr_t offset = (uintptr_t)ptr % JXL_SL_ALIGN_BYTES;
   if (offset) ptr += (int)(offset / sizeof(int32_t));
@@ -1091,7 +1157,7 @@ static void process_image_area(jxl_context *alloc, const unsigned char *rgba, si
                                size_t yskip, size_t ys, size_t row_stride,
                                const BitDepthInfo *bd, size_t nb_chans, int big_endian,
                                ChannelRowProcessor *processors) {
-  int32_t *group_data[4][2];
+  int32_t *group_data[JXL_SL_MAX_CHANS][2];
   size_t c, y;
   for (c = 0; c < nb_chans; c++) {
     group_data[c][0] = (int32_t *)jxl_calloc(alloc, JXL_SL_ROW_NUM_PX, sizeof(int32_t));
@@ -1100,8 +1166,8 @@ static void process_image_area(jxl_context *alloc, const unsigned char *rgba, si
   for (y = 0; y < ys; y++) {
     const unsigned char *rgba_row =
         rgba + row_stride * (y0 + y) + x0 * nb_chans * bd->input_bytes;
-    int32_t *crow[4];
-    int32_t *prow[4];
+    int32_t *crow[JXL_SL_MAX_CHANS];
+    int32_t *prow[JXL_SL_MAX_CHANS];
     for (c = 0; c < nb_chans; c++) {
       crow[c] = align_ptr_i32(&group_data[c][y & 1][JXL_SL_ROW_PADDING]);
       prow[c] = align_ptr_i32(&group_data[c][(y - 1) & 1][JXL_SL_ROW_PADDING]);
@@ -1115,9 +1181,14 @@ static void process_image_area(jxl_context *alloc, const unsigned char *rgba, si
     } else if (nb_chans == 3) {
       if (bd->input_bytes == 1) fill_row_rgb8(rgba_row, xs, crow[0], crow[1], crow[2]);
       else fill_row_rgb16(rgba_row, xs, crow[0], crow[1], crow[2], big_endian);
-    } else {
+    } else if (nb_chans == 4) {
       if (bd->input_bytes == 1) fill_row_rgba8(rgba_row, xs, crow[0], crow[1], crow[2], crow[3]);
       else fill_row_rgba16(rgba_row, xs, crow[0], crow[1], crow[2], crow[3], big_endian);
+    } else {
+      if (bd->input_bytes == 1)
+        fill_row_cmyka8(rgba_row, xs, crow[0], crow[1], crow[2], crow[3], crow[4]);
+      else
+        fill_row_cmyka16(rgba_row, xs, crow[0], crow[1], crow[2], crow[3], crow[4], big_endian);
     }
     for (c = 0; c < nb_chans; c++) {
       *(crow[c] - 1) = y > 0 ? *(prow[c]) : 0;
@@ -1233,10 +1304,10 @@ void prepare_dc_global(jxl_context *alloc, int is_single_group, size_t width, si
 static void write_ac_section(jxl_context *alloc, const unsigned char *rgba, size_t x0, size_t y0, size_t xs,
                              size_t ys, size_t row_stride, int is_single_group,
                              const BitDepthInfo *bd, size_t nb_chans, int big_endian,
-                             const PrefixCode code[4], BitWriterGroup *output) {
+                             const PrefixCode code[JXL_SL_MAX_CHANS], BitWriterGroup *output) {
   size_t c;
-  ChunkEncoder encoders[4];
-  ChannelRowProcessor row_encoders[4];
+  ChunkEncoder encoders[JXL_SL_MAX_CHANS];
+  ChannelRowProcessor row_encoders[JXL_SL_MAX_CHANS];
   for (c = 0; c < nb_chans; c++) {
     if (is_single_group && c == 0) continue;
     bit_writer_allocate(alloc, &output->writers[c], xs * ys * bd->max_encoded_bits_per_sample + 4);
@@ -1347,8 +1418,8 @@ static void collect_samples(jxl_context *alloc, const unsigned char *rgba, size_
     process_image_area_palette(alloc, rgba, x0, y0, xs, 1, 1 + row_count, row_stride, lookup, nb_chans,
                                &row_sample_collectors[0]);
   } else {
-    ChunkSampleCollector sample_collectors[4];
-    ChannelRowProcessor row_sample_collectors[4];
+    ChunkSampleCollector sample_collectors[JXL_SL_MAX_CHANS];
+    ChannelRowProcessor row_sample_collectors[JXL_SL_MAX_CHANS];
     for (c = 0; c < nb_chans; c++) {
       sample_collectors[c].raw_counts = raw_counts[c];
       sample_collectors[c].lz77_counts = lz77_counts[c];
@@ -1513,7 +1584,7 @@ static void sample_rows_impl(void *opaque, size_t xg, size_t yg, size_t num_rows
 static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFrameInputSource input, size_t width,
                                                size_t height, const BitDepthInfo *bd,
                                                size_t nb_chans, int big_endian, int effort,
-                                               int oneshot) {
+                                               int oneshot, int cmyk) {
   assert(width != 0);
   assert(height != 0);
   uint32_t palette[JXL_SL_HASH_SIZE];
@@ -1524,7 +1595,7 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
   memset(palette, 0, sizeof(palette));
   lookup = (int16_t *)jxl_calloc(alloc, JXL_SL_HASH_SIZE, sizeof(int16_t));
   lookup[0] = 0;
-  collided = effort < 2 || bd->bitdepth != 8 || !oneshot;
+  collided = effort < 2 || bd->bitdepth != 8 || !oneshot || nb_chans > 4;
   for (y0 = 0; y0 < height && !collided; y0 += 256) {
     size_t ys = JXL_SL_MIN(height - y0, (size_t)256);
     for (x0 = 0; x0 < width && !collided; x0 += 256) {
@@ -1579,8 +1650,8 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
     size_t num_groups_y = (height + 255) / 256;
     size_t num_dc_groups_x = (width + 2047) / 2048;
     size_t num_dc_groups_y = (height + 2047) / 2048;
-    uint64_t raw_counts[4][19];
-    uint64_t lz77_counts[4][33];
+    uint64_t raw_counts[JXL_SL_MAX_CHANS][19];
+    uint64_t lz77_counts[JXL_SL_MAX_CHANS][33];
     size_t c, i;
     int onegroup = num_groups_x == 1 && num_groups_y == 1;
     SampleRowsCtx sctx;
@@ -1619,7 +1690,7 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
       int large_palette = !collided || pcolors >= 256;
       size_t sym_start = bitdepth_num_symbols(bd, doing_ycocg || large_palette);
       for (i = sym_start; i < 19; i++) base_raw_counts[i] = 0;
-      for (c = 0; c < 4; c++)
+      for (c = 0; c < JXL_SL_MAX_CHANS; c++)
         for (i = 0; i < 19; i++) raw_counts[c][i] = (raw_counts[c][i] << 8) + base_raw_counts[i];
       if (!collided) {
         unsigned token, nbits, bits;
@@ -1636,7 +1707,7 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
           29, 27, 25, 23, 21, 21, 19, 18, 21, 17, 16, 15, 15, 14,
           13, 13, 137, 98, 61, 34, 1, 1, 1, 1, 1, 1, 1, 1,
       };
-      for (c = 0; c < 4; c++)
+      for (c = 0; c < JXL_SL_MAX_CHANS; c++)
         for (i = 0; i < 33; i++) lz77_counts[c][i] = (lz77_counts[c][i] << 8) + base_lz77_counts[i];
     }
     {
@@ -1645,7 +1716,7 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
       size_t num_dc_groups = num_dc_groups_x * num_dc_groups_y;
       size_t num_ac_groups = num_groups_x * num_groups_y;
       size_t num_groups = onegroup ? 1 : (2 + num_dc_groups + num_ac_groups);
-      for (i = 0; i < 4; i++)
+      for (i = 0; i < JXL_SL_MAX_CHANS; i++)
         prefix_code_init(alloc, &frame_state->hcode[i], bd, raw_counts[i], lz77_counts[i]);
       frame_state->alloc = alloc;
   frame_state->input = input;
@@ -1660,6 +1731,7 @@ static JxlSimpleLosslessFrameState *ll_prepare(jxl_context *alloc, JxlChunkedFra
       frame_state->big_endian = big_endian ? 1 : 0;
       frame_state->effort = effort;
       frame_state->collided = collided;
+      frame_state->cmyk = cmyk;
       frame_state->lookup = lookup;
       frame_state->num_groups = num_groups;
       frame_state->group_data = (BitWriterGroup *)jxl_calloc(alloc, num_groups, sizeof(BitWriterGroup));
@@ -1766,7 +1838,7 @@ static void jxl_sl_trivial_runner(void *runner_opaque, void *opaque,
 static jxl_status_t jxl_sl_encode_buffer(
     jxl_context *alloc, const uint8_t *rgba, size_t width, size_t row_stride,
     size_t height, size_t nb_chans, size_t bitdepth, int big_endian, int effort,
-    uint8_t **output, size_t *output_len) {
+    int cmyk, uint8_t **output, size_t *output_len) {
   BitDepthInfo bd;
   jxl_sl_frame_input input;
   JxlSimpleLosslessFrameState *frame_state;
@@ -1776,8 +1848,12 @@ static jxl_status_t jxl_sl_encode_buffer(
   if (alloc == NULL || rgba == NULL || output == NULL || output_len == NULL) {
     return JXL_ERROR_INVALID_INPUT;
   }
-  if (width == 0 || height == 0 || nb_chans == 0 || nb_chans > 4 || bitdepth == 0 ||
-      bitdepth > 16) {
+  if (width == 0 || height == 0 || bitdepth == 0 || bitdepth > 16) {
+    return JXL_ERROR_INVALID_INPUT;
+  }
+  if (cmyk) {
+    if (nb_chans != 4 && nb_chans != 5) return JXL_ERROR_INVALID_INPUT;
+  } else if (nb_chans == 0 || nb_chans > 4) {
     return JXL_ERROR_INVALID_INPUT;
   }
 
@@ -1787,7 +1863,7 @@ static jxl_status_t jxl_sl_encode_buffer(
   input.bytes_per_pixel = bitdepth <= 8 ? nb_chans : 2 * nb_chans;
   src = jxl_sl_frame_input_source(&input);
 
-  frame_state = ll_prepare(alloc, src, width, height, &bd, nb_chans, big_endian, effort, 1);
+  frame_state = ll_prepare(alloc, src, width, height, &bd, nb_chans, big_endian, effort, 1, cmyk);
   if (frame_state == NULL) {
     return JXL_ERROR_OUT_OF_MEMORY;
   }
@@ -1826,5 +1902,5 @@ jxl_status_t jxl_simple_lossless_encode(jxl_context *ctx,
   alloc = ctx;
   return jxl_sl_encode_buffer(alloc, pixels, desc->width, row_stride, desc->height,
                               desc->num_channels, desc->bits_per_sample, desc->big_endian,
-                              desc->effort, jxl_out, jxl_len);
+                              desc->effort, desc->cmyk, jxl_out, jxl_len);
 }
