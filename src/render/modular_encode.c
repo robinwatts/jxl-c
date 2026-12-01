@@ -56,7 +56,7 @@ static jxl_status_t modular_to_status(jxl_modular_status_t st) {
 static jxl_status_t modular_compose_frame(const jxl_keyframe_render_params *params,
                                          const jxl_parsed_image_header *parsed,
                                          const jxl_frame_header *fh,
-                                         const jxl_modular_image_destination *dest,
+                                         jxl_modular_image_destination *dest,
                                          const jxl_lf_channel_dequant *xyb_dequant,
                                          jxl_reference_store *refs, jxl_render *canvas) {
     jxl_modular_region crop_region = {0};
