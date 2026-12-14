@@ -693,7 +693,7 @@ jxl_status_t jxl_render_compose_modular_dest(const jxl_modular_compose_params *p
         }
         if (composite_skip && params->xyb_dequant == NULL &&
             modular_blit_layout(params, fh, canvas->width, canvas->height, &layout) == JXL_OK) {
-            jxl_status_t st =
+            st =
                 modular_dest_blit_to_canvas(params, params->dest, fh, canvas, &layout);
             if (st == JXL_OK && jxl_frame_header_can_reference(fh)) {
                 st = modular_save_reference(params, canvas, refs);

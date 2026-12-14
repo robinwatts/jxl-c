@@ -516,7 +516,6 @@ static jxl_jbr_status parse_frame_coeffs(jxl_context *alloc, jxl_context *ctx,
         parsed->dc_offset[1] = 0;
         parsed->dc_offset[2] = 0;
     } else {
-        size_t i;
         int32_t dc_dequant[3];
         const int32_t *dequant_x =
             jxl_dequant_matrix_set_jpeg_quant(&parsed->hf_global.dequant_matrices, 0);
@@ -1004,7 +1003,6 @@ static jxl_jbr_status process_next(jxl_jbr_reconstructor *recon, jxl_context *al
                 q = jxl_dequant_matrix_set_jpeg_quant(&recon->parsed.hf_global.dequant_matrices, ch);
             }
             if (q != NULL) {
-                size_t i;
                 for (i = 0; i < 64; ++i) {
                     const jxl_coeff_order *ord = &dct_order[i];
                     /* Match Rust `q[x + 8 * y]` with `for &(y, x) in DCT8_NATURAL_ORDER`. */
@@ -1018,7 +1016,6 @@ static jxl_jbr_status process_next(jxl_jbr_reconstructor *recon, jxl_context *al
             }
 
             if (qt->precision == 0) {
-                size_t i;
                 uint8_t buf[65];
                 buf[0] = qt->index;
                 for (i = 0; i < 64; ++i) {
@@ -1026,7 +1023,6 @@ static jxl_jbr_status process_next(jxl_jbr_reconstructor *recon, jxl_context *al
                 }
                 st = write_bytes(alloc, out, buf, 65);
             } else {
-                size_t i;
                 uint8_t buf[129];
                 buf[0] = (uint8_t)(qt->index | (qt->precision << 4));
                 for (i = 0; i < 64; ++i) {
@@ -1084,7 +1080,7 @@ static jxl_jbr_status process_next(jxl_jbr_reconstructor *recon, jxl_context *al
         uint16_t payload_len = (uint16_t)(am->length - 1);
         switch (am->ty) {
         case 0: {
-            uint8_t marker = 0xff;
+            marker = 0xff;
             st = write_bytes(alloc, out, &marker, 1);
             if (st != JXL_JBR_OK) {
                 return st;

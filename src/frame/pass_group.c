@@ -49,7 +49,6 @@ int jxl_pass_group_block_info_subgrid(const jxl_frame_header *frame_header, uint
 
     if (lf_region == NULL) {
         jxl_pass_group_block_slice slice;
-        jxl_block_info_subgrid compound_tmp;
         if (!jxl_pass_group_block_slice_for_group(frame_header, group_idx, lf_group->block_info_width,
                                                   lf_group->block_info_height, &slice)) {
             return 0;

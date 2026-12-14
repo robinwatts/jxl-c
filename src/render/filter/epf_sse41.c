@@ -122,7 +122,6 @@ static void jxl_epf_row_sse41_inner(jxl_epf_row *row, unsigned step) {
         if (step == 1) {
             /* (0, -1), (0, 1) — match Rust: left/right shuffles use pre-mutation v* */
             {
-                size_t c;
                 __m128 dist0 = _mm_setzero_ps();
                 __m128 dist1 = _mm_setzero_ps();
                 for (c = 0; c < 3; ++c) {
@@ -179,7 +178,6 @@ static void jxl_epf_row_sse41_inner(jxl_epf_row *row, unsigned step) {
 
             /* (-1, 0), (1, 0) */
             {
-                size_t c;
                 __m128 dist0 = _mm_setzero_ps();
                 __m128 dist1 = _mm_setzero_ps();
                 for (c = 0; c < 3; ++c) {
@@ -235,7 +233,6 @@ static void jxl_epf_row_sse41_inner(jxl_epf_row *row, unsigned step) {
         } else {
             size_t ki;
             for (ki = 0; ki < kernel_len; ++ki) {
-                size_t c;
                 int64_t kx_off = kernel_offsets[ki].kx;
                 int64_t ky_off = kernel_offsets[ki].ky;
                 size_t ky = (size_t)((int64_t)3 + ky_off);

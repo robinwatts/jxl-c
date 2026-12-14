@@ -103,7 +103,6 @@ int jxl_adaptive_lf_smoothing(jxl_context *alloc, jxl_subgrid_f32 x, jxl_subgrid
     }
 
     for (ch = 0; ch < 3; ++ch) {
-        size_t row;
         jxl_subgrid_f32 grid = ch == 0 ? x : (ch == 1 ? y : b);
         float *udsum = ch == 0 ? udsum_x : (ch == 1 ? udsum_y : udsum_b);
         for (row = 0; row < height - 2; ++row) {

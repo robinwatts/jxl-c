@@ -439,7 +439,6 @@ jxl_modular_status_t jxl_modular_decode_fast_lossless_grad(jxl_bs *bs, jxl_codin
     }
 
     for (y = 1; y < height; ++y) {
-        size_t x;
         uint32_t token;
         void *row = grid_row_mut_any(grid, y);
         void *prev = grid_row_mut_any(grid, y - 1);
@@ -488,7 +487,6 @@ static jxl_modular_status_t decode_simple_grad(jxl_bs *bs, jxl_coding_decoder *d
         row_set(&ds, row0, x, w);
     }
     for (y = 1; y < height; ++y) {
-        size_t x;
         uint32_t token;
         void *row = grid_row_mut_any(grid, y);
         void *prev = grid_row_mut_any(grid, y - 1);
@@ -575,10 +573,8 @@ static jxl_modular_status_t decode_single_node(jxl_context *ctx, jxl_context *al
     jxl_modular_predictor_state pred;
     const jxl_wp_header *wp_use;
     if (leaf->predictor == JXL_PREDICTOR_ZERO && leaf->offset == 0) {
-        size_t y;
         uint32_t single = 0;
         if (jxl_coding_decoder_single_token(decoder, leaf->cluster, &single)) {
-            size_t y;
             int32_t value = dec_wrapping_muladd(&ds, dec_unpacked(&ds, single),
                                                   (int32_t)leaf->multiplier, leaf->offset);
             for (y = 0; y < grid->height; ++y) {
@@ -683,7 +679,6 @@ static jxl_modular_status_t decode_gradient_table(jxl_bs *bs, jxl_coding_decoder
         row_set(&ds, row0, x, w);
     }
     for (y = 1; y < height; ++y) {
-        size_t x;
         uint32_t token;
         void *row = grid_row_mut_any(grid, y);
         void *prev = grid_row_mut_any(grid, y - 1);
@@ -888,9 +883,7 @@ jxl_modular_status_t jxl_modular_decode_channel(jxl_bs *bs, jxl_coding_decoder *
     cluster_table_len = 0;
     if (jxl_ma_flat_tree_simple_table(params->ma_tree, &decision_prop, &value_base, &table_leaf,
                                       cluster_table, sizeof(cluster_table), &cluster_table_len)) {
-        jxl_modular_predictor_state local_pred;
-        int owned_pred;
-        jxl_modular_predictor_state *pred = params->predictor;
+        pred = params->predictor;
         owned_pred = 0;
         if (pred == NULL) {
             jxl_modular_predictor_state_init(&local_pred);

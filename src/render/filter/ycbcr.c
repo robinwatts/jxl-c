@@ -164,7 +164,6 @@ int jxl_apply_jpeg_upsampling_single(jxl_context *alloc, jxl_const_subgrid_f32 s
     }
 
     if (!v_upsampled) {
-        size_t y;
         float *prev_row = jxl_alloc(alloc, target_width * sizeof(float));
         if (prev_row == NULL) {
             jxl_free(alloc, buf);

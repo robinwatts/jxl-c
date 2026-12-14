@@ -441,7 +441,6 @@ jxl_vardct_status_t jxl_dequant_matrix_params_parse(jxl_context *alloc, jxl_bs *
     case 6:
         return read_dct_params(alloc, bs, out);
     case 7: {
-        size_t ch;
         uint32_t w = 0;
         uint32_t h = 0;
         jxl_modular_params mod_params;
@@ -516,7 +515,6 @@ jxl_vardct_status_t jxl_dequant_matrix_params_parse(jxl_context *alloc, jxl_bs *
                 dct_select == JXL_TRANSFORM_DCT8 && mat_len == 64) {
                 float inv = 1.0f / out->raw_denominator;
                 if ((int)(inv + 0.5f) == 2040) {
-                    size_t y;
                     params->out_set->has_jpeg_matrices = 1;
                     for (y = 0; y < (size_t)h; ++y) {
                         size_t x;
@@ -569,7 +567,6 @@ jxl_vardct_status_t jxl_dequant_matrix_set_parse(jxl_context *ctx, jxl_context *
     all_default = 0;
     JXL_VARDCT_TRY_BS(jxl_bs_read_bool(bs, &all_default));
     if (all_default) {
-        size_t i;
         for (i = 0; i < JXL_DEQUANT_MATRIX_COUNT; ++i) {
             jxl_vardct_status_t st =
                 jxl_dequant_matrix_params_default(alloc, k_dct_select_list[i], &out->matrices[i]);

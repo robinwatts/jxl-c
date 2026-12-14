@@ -477,7 +477,6 @@ static jxl_modular_status_t inverse_palette_simple(const jxl_modular_grid_i32 *p
     (void)jxl_modular_grid_row_stride(index);
 
     for (c = 0; c < member_count; ++c) {
-        size_t y;
         jxl_modular_grid_i32 *grid = members[c];
         const int32_t *pal_row_i32 = NULL;
         const int16_t *pal_row_i16 = NULL;
@@ -682,8 +681,8 @@ static jxl_modular_status_t inverse_squeeze_channel(jxl_context *ctx, jxl_contex
     }
 
     if (narrow) {
-        int16_t *merged = jxl_alloc(alloc, merged_w * merged_h * sizeof(*merged));
-        if (merged == NULL) {
+        int16_t *merged16 = jxl_alloc(alloc, merged_w * merged_h * sizeof(*merged16));
+        if (merged16 == NULL) {
             return JXL_MODULAR_OUT_OF_MEMORY;
         }
         if (horizontal) {
@@ -693,52 +692,52 @@ static jxl_modular_status_t inverse_squeeze_channel(jxl_context *ctx, jxl_contex
                 const int16_t *main_row = jxl_modular_grid_row_i16_const(main, y);
                 const int16_t *res_row = jxl_modular_grid_row_i16_const(residu, y);
                 if (main_row == NULL || res_row == NULL) {
-                    jxl_free(alloc, merged);
+                    jxl_free(alloc, merged16);
                     return JXL_MODULAR_DECODER_ERROR;
                 }
                 for (x = 0; x < main->width; ++x) {
-                    merged[y * merged_w + x] = main_row[x];
+                    merged16[y * merged_w + x] = main_row[x];
                 }
                 for (x = 0; x < residu->width; ++x) {
-                    merged[y * merged_w + main->width + x] = res_row[x];
+                    merged16[y * merged_w + main->width + x] = res_row[x];
                 }
             }
-            jxl_squeeze_inverse_h_i16(ctx, alloc, merged, merged_w, merged_h, merged_w);
+            jxl_squeeze_inverse_h_i16(ctx, alloc, merged16, merged_w, merged_h, merged_w);
         } else {
             size_t y;
             for (y = 0; y < main->height; ++y) {
                 size_t x;
                 const int16_t *main_row = jxl_modular_grid_row_i16_const(main, y);
                 if (main_row == NULL) {
-                    jxl_free(alloc, merged);
+                    jxl_free(alloc, merged16);
                     return JXL_MODULAR_DECODER_ERROR;
                 }
                 for (x = 0; x < merged_w; ++x) {
-                    merged[y * merged_w + x] = main_row[x];
+                    merged16[y * merged_w + x] = main_row[x];
                 }
             }
             for (y = 0; y < residu->height; ++y) {
                 size_t x;
                 const int16_t *res_row = jxl_modular_grid_row_i16_const(residu, y);
                 if (res_row == NULL) {
-                    jxl_free(alloc, merged);
+                    jxl_free(alloc, merged16);
                     return JXL_MODULAR_DECODER_ERROR;
                 }
                 for (x = 0; x < merged_w; ++x) {
-                    merged[(main->height + y) * merged_w + x] = res_row[x];
+                    merged16[(main->height + y) * merged_w + x] = res_row[x];
                 }
             }
-            jxl_squeeze_inverse_v_i16(ctx, alloc, merged, merged_w, merged_h, merged_w);
+            jxl_squeeze_inverse_v_i16(ctx, alloc, merged16, merged_w, merged_h, merged_w);
         }
         if (horizontal) {
             size_t y;
             for (y = 0; y < merged_h; ++y) {
                 int16_t *main_row = jxl_modular_grid_row_i16(main, y);
                 if (main_row == NULL) {
-                    jxl_free(alloc, merged);
+                    jxl_free(alloc, merged16);
                     return JXL_MODULAR_DECODER_ERROR;
                 }
-                memcpy(main_row, merged + y * merged_w, merged_w * sizeof(*merged));
+                memcpy(main_row, merged16 + y * merged_w, merged_w * sizeof(*merged16));
             }
             main->width = merged_w;
         } else {
@@ -746,15 +745,15 @@ static jxl_modular_status_t inverse_squeeze_channel(jxl_context *ctx, jxl_contex
             for (y = 0; y < merged_h; ++y) {
                 int16_t *main_row = jxl_modular_grid_row_i16(main, y);
                 if (main_row == NULL) {
-                    jxl_free(alloc, merged);
+                    jxl_free(alloc, merged16);
                     return JXL_MODULAR_DECODER_ERROR;
                 }
-                memcpy(main_row, merged + y * merged_w, merged_w * sizeof(*merged));
+                memcpy(main_row, merged16 + y * merged_w, merged_w * sizeof(*merged16));
             }
             main->height = merged_h;
         }
         jxl_modular_grid_normalize_stride(main);
-        jxl_free(alloc, merged);
+        jxl_free(alloc, merged16);
         return JXL_MODULAR_OK;
     }
 
@@ -1011,7 +1010,6 @@ static void sync_channels_from_grids(jxl_context *alloc, jxl_modular_image_desti
         dest->channels.info_len = n;
     }
     if (dest->channels.info_len < n) {
-        size_t i;
         if (jxl_modular_channels_reserve(alloc, &dest->channels, n) != JXL_MODULAR_OK) {
             return;
         }

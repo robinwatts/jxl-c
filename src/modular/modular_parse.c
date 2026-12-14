@@ -165,7 +165,6 @@ jxl_modular_status_t jxl_modular_read_local_header(jxl_context *alloc, jxl_bs *b
         out->ma_ctx = *ctx->global_ma;
         out->ma_owns = 0;
     } else {
-        size_t i;
         uint64_t local_samples = 0;
         jxl_ma_config_params ma_params = {0};
         size_t node_limit;

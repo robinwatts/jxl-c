@@ -506,7 +506,6 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
 
     ctx->num_lf_groups = jxl_frame_header_num_lf_groups(&frame->header);
     if (ctx->num_lf_groups > 0) {
-        uint32_t i;
         ctx->lf_groups = jxl_alloc(params->alloc, (size_t)ctx->num_lf_groups * sizeof(*ctx->lf_groups));
         if (ctx->lf_groups == NULL) {
             st = JXL_ERROR_OUT_OF_MEMORY;
@@ -804,7 +803,6 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
             return st;
         }
         if (use_prog_lf) {
-            size_t ch;
             jxl_lf_xyb_plane lf_planes[3];
             for (ch = 0; ch < 3; ++ch) {
                 jxl_lf_xyb_plane compound_tmp;
@@ -829,7 +827,6 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
                 }
             }
             if (JXL_DEBUG_FLAG(params->ctx, debug_lf) && prog_lf->plane[0] != NULL) {
-                size_t i;
                 float mx[3] = {0, 0, 0};
                 size_t n = (size_t)prog_lf->width * (size_t)prog_lf->height;
                 for (i = 0; i < n; ++i) {
@@ -854,9 +851,7 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
         }
 
         if (!use_prog_lf) {
-            uint32_t i;
             for (i = 0; i < ctx->num_lf_groups; ++i) {
-                size_t ch;
                 uint32_t lf_w;
                 uint32_t lf_h;
                 jxl_lf_group_view lf_view;
@@ -957,7 +952,6 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
         }
 
         for (g = 0; g < ctx->num_groups; ++g) {
-            size_t ch;
             for (ch = 0; ch < 3; ++ch) {
                 if (ctx->group_coeffs[g].width[ch] > max_coeff_w[ch]) {
                     max_coeff_w[ch] = ctx->group_coeffs[g].width[ch];
@@ -1005,7 +999,6 @@ jxl_status_t jxl_vardct_encode_frame(const jxl_vardct_render_params *params, jxl
 
 
         for (group = 0; group < ctx->num_groups; ++group) {
-            size_t ch;
             jxl_lf_group_view lf_view;
             jxl_subgrid_f32 coeff_out[3];
             jxl_const_subgrid_f32 lf_in[3];

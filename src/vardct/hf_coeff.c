@@ -217,7 +217,6 @@ jxl_vardct_status_t jxl_write_hf_coeff(jxl_bs *bs, const jxl_hf_coeff_params *pa
         size_t x;
         for (x = 0; x < width && result == JXL_VARDCT_OK; ++x) {
             size_t ti;
-            size_t c;
             uint32_t bw;
             uint32_t bh;
             uint32_t num_blocks;
@@ -250,7 +249,6 @@ jxl_vardct_status_t jxl_write_hf_coeff(jxl_bs *bs, const jxl_hf_coeff_params *pa
                 size_t ci;
                 static const size_t lf_ch[3] = {0, 2, 1};
                 for (ci = 0; ci < 3; ++ci) {
-                    size_t ti;
                     c = lf_ch[ci];
                     const int32_t *thresholds = hf_block_ctx->lf_thresholds[c];
                     size_t th_count = hf_block_ctx->lf_threshold_counts[c];

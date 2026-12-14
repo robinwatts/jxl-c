@@ -174,8 +174,8 @@ void jxl_create_huffman_tree(jxl_context* mm, const uint32_t* data,
     // If this was not successful, add fake entities to the lowest values
     // and retry.
     uint8_t max_depth = depth[0];
-    for (size_t i = 1; i < length; ++i) {
-      if (depth[i] > max_depth) max_depth = depth[i];
+    for (size_t d = 1; d < length; ++d) {
+      if (depth[d] > max_depth) max_depth = depth[d];
     }
     if (max_depth <= tree_limit) {
       jxl_array_destroy(&tree);

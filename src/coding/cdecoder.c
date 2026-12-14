@@ -694,7 +694,6 @@ static jxl_coding_status_t decoder_inner_parse(jxl_context *alloc, jxl_bs *bs,
         }
     }
     if (use_prefix_code) {
-        size_t i;
         uint32_t *prefix_counts;
         dec->code.kind = JXL_CODER_KIND_PREFIX;
         dec->code.u.prefix.count = num_clusters;
@@ -738,7 +737,6 @@ static jxl_coding_status_t decoder_inner_parse(jxl_context *alloc, jxl_bs *bs,
         }
         jxl_free(alloc, prefix_counts);
     } else {
-        size_t i;
         dec->code.kind = JXL_CODER_KIND_ANS;
         dec->code.u.ans.count = num_clusters;
         dec->code.u.ans.state = 0;
@@ -848,7 +846,6 @@ static jxl_coding_status_t coder_clone(jxl_context *alloc, const jxl_coder *src,
     memset(out, 0, sizeof(*out));
     out->kind = src->kind;
     if (src->kind == JXL_CODER_KIND_PREFIX) {
-        size_t i;
         out->u.prefix.count = src->u.prefix.count;
         if (src->u.prefix.count == 0) {
             return JXL_CODING_OK;
@@ -1371,7 +1368,7 @@ jxl_coding_status_t jxl_coding_read_clusters(jxl_context *alloc, jxl_bs *bs,
     }
 
     if (num_dist == 1) {
-        uint8_t *clusters = jxl_alloc(alloc, 1);
+        clusters = jxl_alloc(alloc, 1);
         if (clusters == NULL) {
             return JXL_CODING_OUT_OF_MEMORY;
         }
@@ -1396,7 +1393,6 @@ jxl_coding_status_t jxl_coding_read_clusters(jxl_context *alloc, jxl_bs *bs,
     }
 
     if (simple) {
-        uint32_t i;
         uint32_t nbits = 0;
         JXL_CODING_TRY_BS(jxl_bs_read_bits(bs, 2, &nbits));
         for (i = 0; i < num_dist; ++i) {
@@ -1409,7 +1405,6 @@ jxl_coding_status_t jxl_coding_read_clusters(jxl_context *alloc, jxl_bs *bs,
             clusters[i] = (uint8_t)b;
         }
     } else {
-        uint32_t i;
         int use_mtf = 0;
         jxl_coding_status_t st;
         jxl_coding_decoder *decoder = NULL;
@@ -1454,7 +1449,6 @@ jxl_coding_status_t jxl_coding_read_clusters(jxl_context *alloc, jxl_bs *bs,
 
         if (use_mtf) {
             size_t idx;
-            uint32_t i;
             uint8_t mtfmap[256];
             for (idx = 0; idx < 256; ++idx) {
                 mtfmap[idx] = (uint8_t)idx;

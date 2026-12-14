@@ -91,7 +91,6 @@ uint64_t jxl_splines_estimate_area(const jxl_splines *splines, float corr_x, flo
         uint64_t width_estimate;
         const jxl_quant_spline *qs = &splines->quant_splines[si];
         for (ch = 0; ch < 3; ++ch) {
-            int i;
             for (i = 0; i < 32; ++i) {
                 int32_t q = qs->xyb_dct[ch][i];
                 uint32_t aq = q < 0 ? (uint32_t)(-q) : (uint32_t)q;
@@ -202,7 +201,6 @@ static jxl_frame_status_t parse_quant_spline(jxl_context *alloc, jxl_coding_deco
     }
 
     for (ch = 0; ch < 3; ++ch) {
-        int i;
         for (i = 0; i < 32; ++i) {
             uint32_t raw = 0;
             JXL_FRAME_TRY_CODING(jxl_coding_decoder_read_varint(dec, bs, 5, &raw));

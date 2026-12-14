@@ -323,7 +323,6 @@ static jxl_vardct_status_t expand_encoding(jxl_context *ctx, const jxl_dequant_m
                         size_t dim = (size_t)1 << shift;
                         float val = params[idx];
                         if (idx % 2 == 0) {
-                            size_t y;
                             for (y = 0; y < dim; ++y) {
                                 size_t x;
                                 for (x = dim; x < dim * 2; ++x) {
@@ -332,7 +331,6 @@ static jxl_vardct_status_t expand_encoding(jxl_context *ctx, const jxl_dequant_m
                                 }
                             }
                         } else {
-                            size_t y;
                             for (y = dim; y < dim * 2; ++y) {
                                 size_t x;
                                 for (x = dim; x < dim * 2; ++x) {
@@ -376,7 +374,6 @@ static jxl_vardct_status_t expand_encoding(jxl_context *ctx, const jxl_dequant_m
                 size_t dim = (size_t)1 << shift;
                 float val = params[idx];
                 if (idx % 2 == 0) {
-                    size_t y;
                     for (y = 0; y < dim; ++y) {
                         size_t x;
                         for (x = dim; x < dim * 2; ++x) {
@@ -385,7 +382,6 @@ static jxl_vardct_status_t expand_encoding(jxl_context *ctx, const jxl_dequant_m
                         }
                     }
                 } else {
-                    size_t y;
                     for (y = dim; y < dim * 2; ++y) {
                         size_t x;
                         for (x = dim; x < dim * 2; ++x) {

@@ -456,11 +456,7 @@ jxl_jbr_status jxl_jbr_process_progressive_refinement(jxl_jbr_scan_state *state,
 
     pos = 0;
     while (pos < ac_len) {
-        size_t i;
         size_t rel = pos;
-        uint8_t zero_runs;
-        uint8_t refinement_bitlen;
-        uint64_t refinement_bits;
         uint8_t hlen;
         uint64_t hbits;
         while (rel < ac_len && ac[rel] != 1 && ac[rel] != -1) {

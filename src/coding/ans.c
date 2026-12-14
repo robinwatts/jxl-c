@@ -208,7 +208,6 @@ jxl_coding_status_t jxl_ans_histogram_parse(jxl_context *alloc, jxl_bs *bs,
         int evenly = 0;
         JXL_CODING_TRY_BS(jxl_bs_read_bool(bs, &evenly));
         if (evenly) {
-            size_t i;
             uint8_t val = 0;
             st = ans_read_u8(bs, &val);
             if (st != JXL_CODING_OK) {
@@ -228,7 +227,6 @@ jxl_coding_status_t jxl_ans_histogram_parse(jxl_context *alloc, jxl_bs *bs,
                 dist[i] = (uint16_t)base;
             }
         } else {
-            size_t i;
             size_t len = 0;
             uint32_t len_bits;
             uint8_t val;
@@ -237,7 +235,6 @@ jxl_coding_status_t jxl_ans_histogram_parse(jxl_context *alloc, jxl_bs *bs,
             int has_omit;
             uint16_t omit_log;
             size_t omit_pos;
-            size_t idx;
             size_t repeat_range_idx;
             uint32_t acc;
             uint16_t prev_dist;
@@ -419,7 +416,6 @@ jxl_coding_status_t jxl_ans_histogram_parse(jxl_context *alloc, jxl_bs *bs,
     }
 
     if (single_sym_idx != SIZE_MAX) {
-        size_t i;
         for (i = 0; i < table_size; ++i) {
             out->buckets[i].dist = dist[i];
             out->buckets[i].alias_symbol = (uint8_t)single_sym_idx;

@@ -113,7 +113,6 @@ static jxl_modular_status_t transformed_subimage_decode(
     }
 
     if (overall == JXL_MODULAR_OK && fast_lossless_rle) {
-        size_t i;
         jxl_modular_batch_rle_begin(&batch_rle, decoder);
         for (i = 0; i < n && overall == JXL_MODULAR_OK; ++i) {
             const jxl_modular_channel_info *info = &infos[i];
@@ -140,7 +139,6 @@ static jxl_modular_status_t transformed_subimage_decode(
         }
         skip_finalize = 1;
     } else if (overall == JXL_MODULAR_OK) {
-        size_t i;
         jxl_modular_predictor_state shared_pred;
         jxl_modular_predictor_state_init(&shared_pred);
         for (i = 0; i < n && overall == JXL_MODULAR_OK; ++i) {

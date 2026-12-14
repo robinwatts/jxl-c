@@ -71,51 +71,51 @@ void jxl_dct_1d(float *io, size_t n, float *scratch, jxl_dct_direction direction
         return;
     }
     if (n == 8) {
-        const float *sec = jxl_sec_half_small(8);
+        sec = jxl_sec_half_small(8);
         if (direction == JXL_DCT_FORWARD) {
             size_t idx;
-            float input0[4];
-            float input1[4];
-            input0[0] = (io[0] + io[7]) / 2.0f;
-            input0[1] = (io[1] + io[6]) / 2.0f;
-            input0[2] = (io[2] + io[5]) / 2.0f;
-            input0[3] = (io[3] + io[4]) / 2.0f;
+            float half0[4];
+            float half1[4];
+            half0[0] = (io[0] + io[7]) / 2.0f;
+            half0[1] = (io[1] + io[6]) / 2.0f;
+            half0[2] = (io[2] + io[5]) / 2.0f;
+            half0[3] = (io[3] + io[4]) / 2.0f;
 
-            input1[0] = (io[0] - io[7]) * sec[0] / 2.0f;
-            input1[1] = (io[1] - io[6]) * sec[1] / 2.0f;
-            input1[2] = (io[2] - io[5]) * sec[2] / 2.0f;
-            input1[3] = (io[3] - io[4]) * sec[3] / 2.0f;
+            half1[0] = (io[0] - io[7]) * sec[0] / 2.0f;
+            half1[1] = (io[1] - io[6]) * sec[1] / 2.0f;
+            half1[2] = (io[2] - io[5]) * sec[2] / 2.0f;
+            half1[3] = (io[3] - io[4]) * sec[3] / 2.0f;
 
-            dct4(input0, JXL_DCT_FORWARD);
+            dct4(half0, JXL_DCT_FORWARD);
             for (idx = 0; idx < 4; ++idx) {
-                io[idx * 2] = input0[idx];
+                io[idx * 2] = half0[idx];
             }
-            dct4(input1, JXL_DCT_FORWARD);
-            input1[0] *= JXL_SQRT2;
+            dct4(half1, JXL_DCT_FORWARD);
+            half1[0] *= JXL_SQRT2;
             for (idx = 0; idx < 3; ++idx) {
-                io[idx * 2 + 1] = input1[idx] + input1[idx + 1];
+                io[idx * 2 + 1] = half1[idx] + half1[idx + 1];
             }
-            io[7] = input1[3];
+            io[7] = half1[3];
         } else {
             size_t idx;
-            float input0[4];
-            float input1[4];
-            input0[0] = io[0];
-            input0[1] = io[2];
-            input0[2] = io[4];
-            input0[3] = io[6];
+            float half0[4];
+            float half1[4];
+            half0[0] = io[0];
+            half0[1] = io[2];
+            half0[2] = io[4];
+            half0[3] = io[6];
 
-            input1[0] = io[1] * JXL_SQRT2;
-            input1[1] = io[3] + io[1];
-            input1[2] = io[5] + io[3];
-            input1[3] = io[7] + io[5];
+            half1[0] = io[1] * JXL_SQRT2;
+            half1[1] = io[3] + io[1];
+            half1[2] = io[5] + io[3];
+            half1[3] = io[7] + io[5];
 
-            dct4(input0, JXL_DCT_INVERSE);
-            dct4(input1, JXL_DCT_INVERSE);
+            dct4(half0, JXL_DCT_INVERSE);
+            dct4(half1, JXL_DCT_INVERSE);
             for (idx = 0; idx < 4; ++idx) {
-                float r = input1[idx] * sec[idx];
-                io[idx] = input0[idx] + r;
-                io[7 - idx] = input0[idx] - r;
+                float r = half1[idx] * sec[idx];
+                io[idx] = half0[idx] + r;
+                io[7 - idx] = half0[idx] - r;
             }
         }
         return;

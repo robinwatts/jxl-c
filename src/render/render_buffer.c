@@ -280,7 +280,6 @@ jxl_status_t jxl_render_clone_gray(jxl_context *alloc, jxl_render *r) {
     r->meta = new_meta;
 
     if (old_num_planes > 1u) {
-        uint32_t p;
         for (p = old_num_planes - 1u; p >= 1u; --p) {
             memmove(r->samples + (size_t)(p + 2u) * plane_pixels,
                     r->samples + (size_t)p * plane_pixels, plane_pixels * sizeof(float));
@@ -520,7 +519,6 @@ jxl_status_t jxl_render_write_color_planes_from_fb(const jxl_const_subgrid_f32 c
     defer_frame_upsample = fh->upsampling > 1u;
 
     if (output_region == NULL) {
-        uint32_t p;
         for (p = 0; p < color_planes; ++p) {
             if (p >= 3u || color_fb[p].data == NULL || r->planes[p] == NULL) {
                 continue;
@@ -890,7 +888,6 @@ jxl_status_t jxl_render_apply_orientation(jxl_context *alloc, jxl_render *r,
     for (y = 0; y < src_h; ++y) {
         uint32_t x;
         for (x = 0; x < src_w; ++x) {
-            uint32_t p;
             uint32_t ox = 0;
             uint32_t oy = 0;
             oriented_map(orientation, src_w, src_h, x, y, &ox, &oy);

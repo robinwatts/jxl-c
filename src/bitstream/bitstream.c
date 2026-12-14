@@ -223,10 +223,6 @@ jxl_bs_status_t jxl_bs_read_f16_as_f32(jxl_bs *bs, float *out) {
 
     neg_bit = (v & 0x8000u) << 16;
     if ((v & 0x7fffu) == 0) {
-        union {
-            uint32_t u;
-            float f;
-        } bits;
         bits.u = neg_bit;
         *out = bits.f;
         return JXL_BS_OK;

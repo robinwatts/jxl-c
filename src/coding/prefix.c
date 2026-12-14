@@ -162,7 +162,6 @@ static jxl_coding_status_t prefix_with_code_lengths(jxl_context *alloc,
     second_level_cap = 0;
 
     if (toplevel_bits < max_len) {
-        size_t idx;
         size_t remaining_len;
         size_t remaining_entry_bits;
         jxl_prefix_entry *remaining_entries = NULL;

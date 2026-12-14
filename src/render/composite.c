@@ -104,7 +104,6 @@ jxl_status_t jxl_ref_image_from_canvas(jxl_context *alloc, const jxl_frame_heade
     for (y = 0; y < fh_h; ++y) {
         uint32_t x;
         for (x = 0; x < fw; ++x) {
-            uint32_t p;
             int32_t cx = ox + (int32_t)x;
             int32_t cy = oy + (int32_t)y;
             size_t cidx;

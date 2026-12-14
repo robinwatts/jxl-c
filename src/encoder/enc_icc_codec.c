@@ -529,11 +529,11 @@ jxl_enc_status jxl_write_icc_body(const jxl_bytes* icc, jxl_bit_writer* JXL_REST
   }
 
   for (size_t i = 0; i < jxl_padded_bytes_size(&enc); i++) {
-    uint32_t ctx = (uint32_t)(jxl_iccans_context(
+    uint32_t ans_ctx = (uint32_t)(jxl_iccans_context(
         i, i > 0 ? *jxl_padded_bytes_at(&enc, i - 1) : 0,
         i > 1 ? *jxl_padded_bytes_at(&enc, i - 2) : 0));
     if (!jxl_enc_status_ok(jxl_array_token_push_back(jxl_token_streams_at(tokens, 0),
-                                jxl_token_make(ctx, *jxl_padded_bytes_at(&enc, i))))) {
+                                jxl_token_make(ans_ctx, *jxl_padded_bytes_at(&enc, i))))) {
       JXL_CRASH();
     }
   }

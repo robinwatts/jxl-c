@@ -224,8 +224,6 @@ jxl_bs_status_t jxl_bit_depth_parse(jxl_bs *bs, uint32_t *bits_per_sample_out, i
                                     uint32_t *exponent_bits_out) {
     int is_float = 0;
     jxl_bs_status_t st = jxl_bs_read_bool(bs, &is_float);
-    uint32_t bits_per_sample;
-    const jxl_u32_spec specs[4] = {JXL_U32_C(8), JXL_U32_C(10), JXL_U32_C(12), JXL_U32_BITS(1, 6)};
     if (st != JXL_BS_OK) {
         return st;
     }
@@ -266,6 +264,8 @@ jxl_bs_status_t jxl_bit_depth_parse(jxl_bs *bs, uint32_t *bits_per_sample_out, i
         return JXL_BS_OK;
     }
 
+    uint32_t bits_per_sample;
+    const jxl_u32_spec specs[4] = {JXL_U32_C(8), JXL_U32_C(10), JXL_U32_C(12), JXL_U32_BITS(1, 6)};
     bits_per_sample = 0;
     st = jxl_bs_read_u32(bs, specs, &bits_per_sample);
     if (st != JXL_BS_OK) {

@@ -108,7 +108,6 @@ static int spline_dequant_from_quant(jxl_context *alloc, const jxl_quant_spline 
     inverted_qa =
         quant_adjust >= 0 ? 1.0f / (1.0f + (float)quant_adjust / 8.0f) : 1.0f - (float)quant_adjust / 8.0f;
     for (ch = 0; ch < 3; ++ch) {
-        int i;
         for (i = 0; i < 32; ++i) {
             out->xyb_dct[ch][i] =
                 (float)qs->xyb_dct[ch][i] * k_channel_weights[ch] * inverted_qa;
@@ -176,15 +175,14 @@ static jxl_spline_point *spline_get_upsampled_points(jxl_context *alloc, const j
             t[k] = t[k - 1] + powf(spline_point_norm_sq(diff), 0.25f);
         }
         for (step = 1; step < 16; ++step) {
-            int k;
             float knot = t[1] + ((float)step / 16.0f) * (t[2] - t[1]);
             float scale;
             for (k = 0; k < 3; ++k) {
-                float scale = (t[k + 1] > t[k]) ? (knot - t[k]) / (t[k + 1] - t[k]) : 0.0f;
+                scale = (t[k + 1] > t[k]) ? (knot - t[k]) / (t[k + 1] - t[k]) : 0.0f;
                 a[k] = spline_point_add(p[k], spline_point_mul(spline_point_sub(p[k + 1], p[k]), scale));
             }
             for (k = 0; k < 2; ++k) {
-                float scale = (t[k + 2] > t[k]) ? (knot - t[k]) / (t[k + 2] - t[k]) : 0.0f;
+                scale = (t[k + 2] > t[k]) ? (knot - t[k]) / (t[k + 2] - t[k]) : 0.0f;
                 b[k] = spline_point_add(a[k], spline_point_mul(spline_point_sub(a[k + 1], a[k]), scale));
             }
             scale = (t[2] > t[1]) ? (knot - t[1]) / (t[2] - t[1]) : 0.0f;
@@ -243,7 +241,6 @@ static jxl_spline_arc *spline_get_samples(jxl_context *alloc, const jxl_spline_p
             jxl_spline_point next;
             float arclength_to_next;
             if (next_idx >= upsampled_len) {
-                jxl_spline_arc compound_tmp;
                 while (n >= cap) {
                     size_t new_cap = cap * 2u;
                     jxl_spline_arc *grown = jxl_realloc(alloc, all, new_cap * sizeof(jxl_spline_arc));
@@ -263,7 +260,6 @@ static jxl_spline_arc *spline_get_samples(jxl_context *alloc, const jxl_spline_p
             next = upsampled[next_idx];
             arclength_to_next = spline_point_norm(spline_point_sub(next, prev));
             if (arclength + arclength_to_next >= 1.0f) {
-                jxl_spline_arc compound_tmp;
                 float scale =
                     arclength_to_next > 0.0f ? (1.0f - arclength) / arclength_to_next : 0.0f;
                 current = spline_point_add(prev, spline_point_mul(spline_point_sub(next, prev), scale));

@@ -311,7 +311,6 @@ static void modular_grids_destroy_unique(jxl_context *alloc, jxl_modular_grid_i3
     seen_handles = jxl_calloc(alloc, len, sizeof(*seen_handles));
     seen_handle_len = 0;
     if (seen_bufs == NULL || seen_handles == NULL) {
-        size_t i;
         jxl_free(alloc, seen_bufs);
         jxl_free(alloc, seen_handles);
         for (i = 0; i < len; ++i) {
@@ -465,7 +464,6 @@ jxl_modular_status_t jxl_modular_image_destination_create(
 
     out->image_channels_len = out->channels.info_len;
     if (out->image_channels_len > 0) {
-        size_t i;
         out->image_channels = jxl_calloc(alloc, out->image_channels_len, sizeof(*out->image_channels));
         if (out->image_channels == NULL) {
             jxl_modular_image_destination_free(alloc, out);

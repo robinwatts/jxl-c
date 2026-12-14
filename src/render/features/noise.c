@@ -266,7 +266,6 @@ static void convolve_fill(jxl_context *alloc, float *out, size_t width, size_t h
                             noise_subgrid_width(&adjacent[5]));
         }
     } else {
-        size_t y;
         const float *crow = noise_subgrid_row(this_sg, 0);
         const float *lrow =
             adjacent[3].group != NULL ? noise_subgrid_row(&adjacent[3], 0) : NULL;
@@ -340,7 +339,6 @@ static int init_noise_planes(jxl_context *alloc, const jxl_frame_header *header,
         size_t gh = group_dim < height - y0 ? group_dim : height - y0;
         groups[group_idx] = noise_group_new(alloc, gw, gh, seed0, seed1);
         if (groups[group_idx] == NULL) {
-            size_t i;
             for (i = 0; i < group_idx; ++i) {
                 noise_group_free(alloc, groups[i]);
             }
@@ -352,7 +350,6 @@ static int init_noise_planes(jxl_context *alloc, const jxl_frame_header *header,
     for (ch = 0; ch < 3; ++ch) {
         conv[ch] = jxl_calloc(alloc, (size_t)width * height, sizeof(float));
         if (conv[ch] == NULL) {
-            size_t i;
             for (i = 0; i < 3; ++i) {
                 jxl_free(alloc, conv[i]);
             }
@@ -365,9 +362,7 @@ static int init_noise_planes(jxl_context *alloc, const jxl_frame_header *header,
     }
 
     for (group_idx = 0; group_idx < num_groups; ++group_idx) {
-        size_t i;
         int dy;
-        size_t ch;
         size_t group_x = group_idx % groups_per_row;
         size_t group_y = group_idx / groups_per_row;
         size_t x0 = group_x * group_dim;
@@ -396,7 +391,6 @@ static int init_noise_planes(jxl_context *alloc, const jxl_frame_header *header,
         }
 
         for (ch = 0; ch < 3; ++ch) {
-            size_t i;
             jxl_noise_subgrid adjacent_ch[9];
             for (i = 0; i < 9; ++i) {
                 adjacent_ch[i].group = adjacent[i].group;

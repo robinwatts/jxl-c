@@ -27,7 +27,6 @@ jxl_modular_region jxl_modular_region_intersection(jxl_modular_region a, jxl_mod
     int32_t bottom = a_bottom < b_bottom ? a_bottom : b_bottom;
     jxl_modular_region result;
     if (right <= left || bottom <= top) {
-        jxl_modular_region result;
         result.left = 0;
         result.top = 0;
         result.width = 0;

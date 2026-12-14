@@ -310,7 +310,6 @@ static jxl_status_t restore_color_fb_padded_local(
 
     if (!jxl_apply_restoration_filters(ctx, alloc, work, &fh->restoration, fh, lf_groups,
                                        num_lf_groups, color_padded, NULL)) {
-                                           size_t ch;
         for (ch = 0; ch < 3; ++ch) {
             jxl_free(alloc, owned[ch]);
         }

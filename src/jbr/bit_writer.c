@@ -25,7 +25,6 @@ static jxl_jbr_status flush_buf(jxl_jbr_bit_writer *w, jxl_context *alloc, uint6
     w->valid_buf_bits -= 64;
     w->buf = next_buf;
     if (!has_ff_byte(out)) {
-        size_t i;
         uint8_t bytes[8];
         for (i = 0; i < 8; ++i) {
             bytes[i] = (uint8_t)(out >> ((7 - i) * 8));
@@ -88,7 +87,6 @@ jxl_jbr_status jxl_jbr_bit_writer_finalize(jxl_jbr_bit_writer *w, jxl_context *a
         return JXL_JBR_OK;
     }
     if (!has_ff_byte(out)) {
-        size_t i;
         uint8_t bytes[8];
         for (i = 0; i < 8; ++i) {
             bytes[i] = (uint8_t)(out >> ((7 - i) * 8));

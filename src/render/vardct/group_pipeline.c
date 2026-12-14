@@ -16,7 +16,6 @@ void jxl_render_transform_with_lf_grouped(jxl_render_vardct_group_params *params
 
     if (!jxl_pass_group_block_info_subgrid(params->frame_header, params->group_idx,
                                          params->lf_group, params->lf_xyb_region, &block_info)) {
-                                             size_t ch;
         for (ch = 0; ch < 3; ++ch) {
             size_t y;
             jxl_subgrid_f32 coeff = params->coeff[ch];

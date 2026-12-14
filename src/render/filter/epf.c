@@ -231,7 +231,6 @@ static void epf_pixel(const jxl_filter_extent input[3], jxl_subgrid_f32 output[3
     }
 
     for (ki = 0; ki < kernel_len; ++ki) {
-        size_t c;
         int64_t kx = kernel[ki].kx;
         int64_t ky = kernel[ki].ky;
         float dist_acc = 0.0f;

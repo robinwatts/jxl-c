@@ -90,7 +90,6 @@ void jxl_dct_2d_generic(jxl_context *alloc, jxl_subgrid_f32 io, jxl_dct_directio
         return;
     }
     if (width == 1) {
-        size_t y;
         float *col = (float *)jxl_alloc(alloc, height * sizeof(float));
         if (col == NULL) {
             jxl_free(alloc, buf);
@@ -129,7 +128,6 @@ void jxl_dct_2d_generic(jxl_context *alloc, jxl_subgrid_f32 io, jxl_dct_directio
         return;
     }
     if (width == 2) {
-        size_t y;
         float *tmp = (float *)jxl_alloc(alloc, height * 2 * sizeof(float));
         float *col0;
         float *col1;
@@ -177,7 +175,6 @@ void jxl_dct_2d_generic(jxl_context *alloc, jxl_subgrid_f32 io, jxl_dct_directio
     }
 
     if (block_size == height) {
-        size_t y;
         for (y = 0; y < height; ++y) {
             size_t x;
             float *grouped_row = io.data + y * io.stride;
@@ -186,7 +183,6 @@ void jxl_dct_2d_generic(jxl_context *alloc, jxl_subgrid_f32 io, jxl_dct_directio
             }
         }
     } else {
-        size_t y;
         float *row = (float *)jxl_alloc(alloc, height * sizeof(float));
         if (row == NULL) {
             jxl_free(alloc, buf);

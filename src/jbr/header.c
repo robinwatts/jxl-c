@@ -68,7 +68,6 @@ void jxl_jbr_header_free(jxl_context *alloc, jxl_jbr_header *h) {
     }
     jxl_free(alloc, h->scan_info);
     if (h->scan_more_info != NULL) {
-        size_t i;
         for (i = 0; i < h->scan_more_info_len; ++i) {
             scan_more_info_free(alloc, &h->scan_more_info[i]);
         }
@@ -336,7 +335,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
     }
 
     if (num_app > 0) {
-        size_t i;
         out->app_markers = jxl_calloc(alloc, num_app, sizeof(*out->app_markers));
         if (out->app_markers == NULL) {
             jxl_jbr_header_free(alloc, out);
@@ -353,7 +351,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
     }
 
     if (num_com > 0) {
-        size_t i;
         out->com_lengths = jxl_alloc(alloc, num_com * sizeof(uint32_t));
         if (out->com_lengths == NULL) {
             jxl_jbr_header_free(alloc, out);
@@ -410,7 +407,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
         comp_ids[2] = 'B';
         num_comp = 3;
     } else {
-        size_t i;
         uint32_t n = 0;
         if (jxl_bs_read_bits(bs, 2, &n) != JXL_BS_OK) {
             jxl_jbr_header_free(alloc, out);
@@ -448,7 +444,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
         return bs_to_jbr(JXL_BS_EOF);
     }
     if (num_huff > 0) {
-        size_t i;
         out->huffman_codes = jxl_calloc(alloc, num_huff, sizeof(*out->huffman_codes));
         if (out->huffman_codes == NULL) {
             jxl_jbr_header_free(alloc, out);
@@ -467,7 +462,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
     }
 
     if (num_scans > 0) {
-        size_t i;
         out->scan_info = jxl_calloc(alloc, num_scans, sizeof(*out->scan_info));
         if (out->scan_info == NULL) {
             jxl_jbr_header_free(alloc, out);
@@ -491,7 +485,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
     }
 
     if (num_scans > 0) {
-        size_t i;
         out->scan_more_info = jxl_calloc(alloc, num_scans, sizeof(*out->scan_more_info));
         if (out->scan_more_info == NULL) {
             jxl_jbr_header_free(alloc, out);
@@ -508,7 +501,6 @@ jxl_jbr_status jxl_jbr_header_parse(jxl_context *alloc, jxl_bs *bs, jxl_jbr_head
     }
 
     if (num_inter > 0) {
-        size_t i;
         out->intermarker_lengths = jxl_alloc(alloc, num_inter * sizeof(uint32_t));
         if (out->intermarker_lengths == NULL) {
             jxl_jbr_header_free(alloc, out);

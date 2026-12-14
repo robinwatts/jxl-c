@@ -173,7 +173,7 @@ jxl_vardct_status_t jxl_hf_pass_parse(jxl_context *ctx, jxl_context *alloc, jxl_
 
     if (out->used_orders != 0) {
         size_t idx;
-        jxl_coding_status_t cst = jxl_coding_decoder_parse(alloc, bs, 8, &out->order_decoder);
+        cst = jxl_coding_decoder_parse(alloc, bs, 8, &out->order_decoder);
         if (jxl_vardct_from_coding(cst) != JXL_VARDCT_OK) {
             jxl_hf_pass_destroy(alloc, out);
             return jxl_vardct_from_coding(cst);

@@ -756,7 +756,6 @@ jxl_status_t jxl_decode_modular_prereq_frame(jxl_context *library_ctx, jxl_conte
                         out->width = out->plane_w[0];
                         out->height = out->plane_h[0];
                     } else {
-                        uint32_t p;
                         for (p = 0; p < out->num_planes; ++p) {
                             jxl_free(alloc, up_planes[p]);
                         }
@@ -1030,7 +1029,6 @@ jxl_status_t jxl_decode_prerequisite_frames(jxl_context *library_ctx, jxl_contex
                 uint32_t lf_level = frame.header.lf_level;
                 jxl_progressive_lf_image *lf_out;
 		if (lf_level == 0 || lf_level > 4) {
-                    uint32_t ch;
                     jxl_free(alloc, decoded.samples);
                     for (ch = 0; ch < decoded.num_planes; ++ch) {
                         if (decoded.planes != NULL && decoded.planes[ch] != NULL) {

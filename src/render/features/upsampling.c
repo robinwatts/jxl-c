@@ -289,7 +289,6 @@ int jxl_apply_nonseparable_upsampling_single(jxl_context *alloc, jxl_const_subgr
     }
     const jxl_upsampling_weights *w = weights != NULL ? weights : &k_default_weights;
     if (factor_log2 == 0) {
-        uint32_t y;
         if (src.width != target_w || src.height != target_h) {
             return 0;
         }
@@ -310,7 +309,6 @@ int jxl_apply_nonseparable_upsampling_single(jxl_context *alloc, jxl_const_subgr
     last_up = factor_log2 % 3u;
     for (i = 0; i < up8; ++i) {
         if (!upsample_inner(alloc, grid, 8u, w->up8, &owned[owned_count])) {
-            size_t j;
             for (j = 0; j < owned_count; ++j) {
                 owned_grid_free(alloc, &owned[j]);
             }
@@ -322,7 +320,6 @@ int jxl_apply_nonseparable_upsampling_single(jxl_context *alloc, jxl_const_subgr
 
     if (last_up == 1u) {
         if (!upsample_inner(alloc, grid, 2u, w->up2, &owned[owned_count])) {
-            size_t j;
             for (j = 0; j < owned_count; ++j) {
                 owned_grid_free(alloc, &owned[j]);
             }
@@ -332,7 +329,6 @@ int jxl_apply_nonseparable_upsampling_single(jxl_context *alloc, jxl_const_subgr
         owned_count++;
     } else if (last_up == 2u) {
         if (!upsample_inner(alloc, grid, 4u, w->up4, &owned[owned_count])) {
-            size_t j;
             for (j = 0; j < owned_count; ++j) {
                 owned_grid_free(alloc, &owned[j]);
             }
@@ -343,7 +339,6 @@ int jxl_apply_nonseparable_upsampling_single(jxl_context *alloc, jxl_const_subgr
     }
 
     if (grid.width != target_w || grid.height != target_h) {
-        size_t j;
         for (j = 0; j < owned_count; ++j) {
             owned_grid_free(alloc, &owned[j]);
         }
